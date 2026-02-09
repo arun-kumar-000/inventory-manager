@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Return Entry</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+    <th:block th:replace="~{fragments/css :: style}"></th:block>
+</head>
+
+<body>
+
+    <div class="overlay"></div>
+
+    <!-- Sidebar -->
+    <nav th:replace="~{fragments/sidebar :: #sidebar(activePage='returns')}"></nav>
+
+    <!-- Page Content -->
+    <div id="content">
+
+        <!-- Topbar -->
+        <nav th:replace="~{fragments/topbar :: nav(pageTitle='Return Items Entry')}"></nav>
+
+        <div class="container-fluid p-4">
+
+            <!-- Bill Search Section -->
+            <div class="card-box mb-4">
+                <h5 class="text-secondary border-bottom pb-2 mb-3">Retrive Bill Details</h5>
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-4">
+                        <label>Enter Bill ID / Sale ID</label>
+                        <div class="input-group">
+                            <input type="number" id="inputSaleId" class="form-control" placeholder="e.g. 101">
+                            <button class="btn btn-primary" type="button" id="btnFetchBill"><i
+                                    class="fas fa-search"></i> Fetch</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Customer Details (Read Only) -->
+            <div id="billSection">
+                <div class="card-box mb-4">
+                    <h5 class="text-secondary border-bottom pb-2 mb-3">Bill & Customer Info</h5>
+                    <div class="row g-3">
+                        <div class="col-md-3">
+                            <label class="text-muted small">Bill No / ID</label>
+                            <input type="text" id="dispSaleDisplay" class="form-control" readonly>
+                            <input type="hidden" id="saleId">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="text-muted small">Date</label>
+                            <input type="text" id="dispDate" class="form-control" readonly>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="text-muted small">Customer Name</label>
+                            <input type="text" id="custName" class="form-control" readonly>
+                            <input type="hidden" id="custId">
+                        </div>
+                        <div class="col-md-3">
+                            <label class="text-muted small">Mobile</label>
+                            <input type="text" id="custMobile" class="form-control" readonly>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Return Items Table -->
+                <div class="card-box">
+                    <h5 class="text-secondary border-bottom pb-2 mb-3">Select Items to Return</h5>
+
+                    <div class="table-responsive">
+                        <table class="table table-bordered align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>Item</th>
+                                    <th class="text-end">Sold Qty</th>
+                                    <th class="text-end">Rate</th>
+                                    <th class="text-end">Already Returned</th>
+                                    <th class="text-end">Returnable</th>
+                                    <th style="width: 150px;">Return Qty</th>
+                                    <th class="text-end">Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody id="itemsBody"></tbody>
+                            <tfoot>
+                                <tr>
+                                    <td colspan="6" class="text-end fw-bold">Total Refund Amount:</td>
+                                    <td><input type="number" id="grandTotal" class="form-control fw-bold text-end"
+                                            readonly value="0.00"></td>
+                                </tr>
+                            </tfoot>
+                        </table>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label>Reason for Return</label>
+                        <input type="text" id="returnReason" class="form-control"
+                            placeholder="e.g. Defective, Wrong Item">
+                        <div class="form-check mt-3">
+                            <input class="form-check-input" type="checkbox" id="checkPrint" checked>
+                            <label class="form-check-label" for="checkPrint">Print Receipt after Save</label>
+                        </div>
+                    </div>
+                    <div class="col-md-6 text-end">
+                        <button type="button" class="btn btn-warning btn-lg px-5 mt-4" id="btnSaveReturn"><i
+                                class="fas fa-undo"></i> Complete Return</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            // Sidebar Toggle
+            $('#sidebarCollapse, .overlay, #dismiss').on('click', function () {
+                $('#sidebar').toggleClass('active');
+                $('.overlay').toggleClass('active');
+            });
+
+            let currentItems = [];
+
+            // FETCH BILL LOGIC
+            $('#inputSaleId').keypress(function (e) {
+                if (e.which == 13) {
+                    $('#btnFetchBill').click();
+                    return false;
+                }
+            });
+
+            $('#btnFetchBill').click(function () {
+                let sid = $('#inputSaleId').val();
+                if (!sid) { alert("Enter Bill ID"); return; }
+
+                $.get('/returns/api/sale-details', { saleId: sid }, function (res) {
+                    if (res.status === 'SUCCESS') {
+                        renderBill(res);
+                    } else {
+                        alert("Error: " + (res.message || "Bill not found"));
+                        $('#billSection').hide();
+                    }
+                }).fail(function () {
+                    alert("Bill not found or Server Error");
+                    $('#billSection').hide();
+                });
+            });
+
+            function renderBill(data) {
+                let sale = data.sale;
+                let items = data.items;
+                currentItems = items;
+
+                // Fill Header
+                $('#saleId').val(sale.id);
+                $('#dispSaleDisplay').val(sale.saleNumber || sale.id);
+                $('#dispDate').val(sale.saleDate);
+
+                if (sale.customer) {
+                    $('#custId').val(sale.customer.id);
+                    $('#custName').val(sale.customer.name);
+                    $('#custMobile').val(sale.customer.mobile);
+                } else {
+                    $('#custId').val('');
+                    $('#custName').val('Walk-in');
+                    $('#custMobile').val('-');
+                }
+
+                // Render Table
+                $('#itemsBody').empty();
+                items.forEach((item, idx) => {
+                    let returnable = item.soldQty - item.returnedQty;
+                    let disabled = returnable <= 0 ? 'disabled' : '';
+                    let bg = returnable <= 0 ? 'bg-light text-muted' : '';
+
+                    let row = `
+                        <tr class="${bg}">
+                            <td>${item.productName}</td>
+                            <td class="text-end">${item.soldQty}</td>
+                            <td class="text-end">${item.rate}</td>
+                            <td class="text-end">${item.returnedQty}</td>
+                            <td class="text-end fw-bold">${returnable}</td>
+                            <td>
+                                <input type="number" class="form-control return-input" 
+                                    data-idx="${idx}" 
+                                    min="0" max="${returnable}" 
+                                    value="0" ${disabled}>
+                            </td>
+                            <td class="text-end return-amt">0.00</td>
+                        </tr>
+                    `;
+                    $('#itemsBody').append(row);
+                });
+
+                $('#billSection').show();
+                updateTotal();
+            }
+
+            // Calculation Logic
+            $(document).on('input', '.return-input', function () {
+                let idx = $(this).data('idx');
+                let val = parseInt($(this).val()) || 0;
+                let item = currentItems[idx];
+                let max = item.soldQty - item.returnedQty;
+
+                if (val < 0) $(this).val(0);
+                if (val > max) {
+                    alert("Cannot return more than returnable quantity (" + max + ")");
+                    $(this).val(max);
+                    val = max;
+                }
+
+                let amt = val * item.rate;
+                $(this).closest('tr').find('.return-amt').text(amt.toFixed(2));
+
+                updateTotal();
+            });
+
+            function updateTotal() {
+                let total = 0;
+                $('#itemsBody tr').each(function () {
+                    let amt = parseFloat($(this).find('.return-amt').text()) || 0;
+                    total += amt;
+                });
+                $('#grandTotal').val(total.toFixed(2));
+            }
+
+            // SAVE LOGIC
+            $('#btnSaveReturn').click(function () {
+                let total = parseFloat($('#grandTotal').val());
+                if (total <= 0) { alert("Please enter at least one item to return"); return; }
+
+                // Collect Items
+                let returnItems = [];
+                $('#itemsBody tr').each(function () {
+                    let input = $(this).find('.return-input');
+                    let qty = parseInt(input.val()) || 0;
+                    if (qty > 0) {
+                        let idx = input.data('idx');
+                        let item = currentItems[idx];
+                        returnItems.push({
+                            product: { id: item.productId },
+                            quantity: qty,
+                            rate: item.rate,
+                            amount: qty * item.rate
+                        });
+                    }
+                });
+
+                let saleReturn = {
+                    returnDate: new Date().toISOString().split('T')[0],
+                    sale: { id: $('#saleId').val() },
+                    customer: $('#custId').val() ? { id: $('#custId').val() } : null,
+                    totalAmount: total,
+                    reason: $('#returnReason').val(),
+                    items: returnItems
+                };
+
+                $.ajax({
+                    url: '/returns/save',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(saleReturn),
+                    success: function (res) {
+                        if (res.status === 'SUCCESS') {
+                            alert("Return Saved Successfully!");
+                            if ($('#checkPrint').is(':checked')) {
+                                // Open Print Window
+                                window.open('/returns/print/' + res.id, '_blank');
+                            }
+                            // Redirect to Return List
+                            window.location.href = '/returns/list';
+                        } else {
+                            alert("Error: " + (res.message || "Unknown Error"));
+                        }
+                    },
+                    error: function (err) {
+                        alert("Server Error: " + (err.responseJSON ? err.responseJSON.message : err.statusText));
+                        console.log(err);
+                    }
+                });
+            });
+
+        });
+    </script>
+</body>
+
+</html>

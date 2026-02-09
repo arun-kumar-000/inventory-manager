@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shop Order</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+    <th:block th:replace="~{fragments/css :: style}"></th:block>
+
+    <style>
+        .shop-container {
+            display: flex;
+            height: calc(100vh - 60px);
+            /* Adjust based on topbar height */
+            overflow: hidden;
+        }
+
+        .category-sidebar {
+            width: 250px;
+            background: #fff;
+            border-right: 1px solid #e0e0e0;
+            overflow-y: auto;
+            flex-shrink: 0;
+            padding: 10px;
+        }
+
+        .category-item {
+            padding: 12px 15px;
+            cursor: pointer;
+            border-radius: 8px;
+            margin-bottom: 5px;
+            font-weight: 500;
+            color: #555;
+            transition: all 0.2s;
+        }
+
+        .category-item:hover,
+        .category-item.active {
+            background-color: #f0f4ff;
+            color: #0d6efd;
+        }
+
+        .product-grid-area {
+            flex-grow: 1;
+            padding: 20px;
+            overflow-y: auto;
+            background-color: #f8f9fa;
+        }
+
+        .product-card {
+            background: white;
+            border-radius: 12px;
+            padding: 10px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
+            transition: transform 0.2s;
+            height: 100%;
+            border: 1px solid #eee;
+        }
+
+        .product-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 5px 15px rgba(0, 0, 0, 0.1);
+        }
+
+        .product-img {
+            height: 120px;
+            width: 100%;
+            object-fit: contain;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        .add-btn {
+            border: 1px solid #0d6efd;
+            color: #0d6efd;
+            background: #f0f4ff;
+            font-weight: 600;
+            padding: 5px 15px;
+            border-radius: 6px;
+            transition: all 0.2s;
+        }
+
+        .add-btn:hover {
+            background: #0d6efd;
+            color: white;
+        }
+
+        .price-tag {
+            font-weight: 600;
+            font-size: 0.95rem;
+        }
+
+        .mrp-tag {
+            text-decoration: line-through;
+            font-size: 0.8rem;
+            color: #999;
+            margin-left: 5px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="d-flex">
+        <!-- Sidebar Navigation (Main App) -->
+        <nav th:replace="~{fragments/sidebar :: #sidebar(activePage='shop')}"></nav>
+
+        <!-- Page Content -->
+        <div id="content" class="w-100">
+
+            <!-- Topbar -->
+            <nav th:replace="~{fragments/topbar :: nav(pageTitle='Shop Order')}"></nav>
+
+            <div class="shop-container">
+                <!-- Category Left Sidebar -->
+                <div class="category-sidebar">
+                    <h6 class="text-uppercase text-secondary fw-bold px-2 mb-3 small">Categories</h6>
+                    <div class="category-item active" onclick="filterCategory('all')">All Products</div>
+                    <div th:each="cat : ${categories}" class="category-item"
+                        th:onclick="'filterCategory(\'' + ${cat} + '\')'" th:text="${cat}">Category</div>
+                </div>
+
+                <!-- Product Grid -->
+                <div class="product-grid-area">
+                    <div class="row row-cols-1 row-cols-sm-2 row-cols-md-3 row-cols-lg-4 g-3" id="productGrid">
+
+                        <div class="col product-item" th:each="p : ${products}" th:data-category="${p.category}">
+                            <div class="product-card d-flex flex-column">
+                                <img th:src="@{${p.imagePath != null} ? '/product-images/' + ${p.imagePath} : 'https://via.placeholder.com/150'}"
+                                    class="product-img" alt="Product">
+
+                                <h6 class="mb-1 text-truncate" th:text="${p.name}" th:title="${p.name}">Product Name
+                                </h6>
+                                <small class="text-muted mb-2" th:text="${p.packSize}">1 kg</small>
+
+                                <div class="mt-auto d-flex justify-content-between align-items-center">
+                                    <div>
+                                        <span class="price-tag" th:text="'₹' + ${p.sellingPrice}">₹100</span>
+                                        <span class="mrp-tag" th:if="${p.mrp > p.sellingPrice}"
+                                            th:text="'₹' + ${p.mrp}">₹120</span>
+                                    </div>
+                                    <button class="btn btn-sm add-btn">ADD</button>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="overlay"></div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            $('#sidebarCollapse, .overlay, #dismiss').on('click', function () {
+                $('#sidebar').toggleClass('active');
+                $('.overlay').toggleClass('active');
+            });
+        });
+
+        function filterCategory(cat) {
+            $('.category-item').removeClass('active');
+            // Find the clicked element logic needed if passing 'this', but here simple visual update
+            // For now simple visual toggle on click
+            event.target.classList.add('active');
+
+            if (cat === 'all') {
+                $('.product-item').show();
+            } else {
+                $('.product-item').each(function () {
+                    if ($(this).data('category') === cat) {
+                        $(this).show();
+                    } else {
+                        $(this).hide();
+                    }
+                });
+            }
+        }
+    </script>
+</body>
+
+</html>

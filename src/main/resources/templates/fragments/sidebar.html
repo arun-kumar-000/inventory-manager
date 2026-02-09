@@ -1,0 +1,61 @@
+<nav id="sidebar" xmlns:th="http://www.thymeleaf.org">
+    <div class="sidebar-header text-center py-4">
+        <img th:src="@{/images/AE.png}" alt="Logo" class="img-fluid mb-2 responsive-logo">
+        <h6 class="mb-0 fw-bold small text-uppercase" style="font-size: 0.75rem; letter-spacing: 1px;">Arun Enterprises
+        </h6>
+        <div id="dismiss" class="d-md-none text-white pointer position-absolute top-0 end-0 p-3">
+            <i class="fas fa-arrow-left"></i>
+        </div>
+    </div>
+
+    <ul class="list-unstyled components">
+        <li>
+            <a href="/dashboard" th:classappend="${activePage == 'dashboard'} ? 'active' : ''"><i
+                    class="fas fa-th-large"></i> Dashboard</a>
+        </li>
+
+        <!-- Dynamic Pages -->
+        <li th:each="page : ${sidebarPages}">
+            <a th:href="@{${page.linkUrl != null && !page.linkUrl.isEmpty() ? page.linkUrl : page.urlPattern.replace('/**', '')}}"
+                th:classappend="${activePage == page.name.toLowerCase()} ? 'active' : ''">
+                <!-- Fallback icon if not set -->
+                <i th:class="${page.iconClass != null ? page.iconClass : 'fas fa-file'}" class="fas fa-file"></i>
+                <span th:text="${page.label != null && !page.label.isEmpty() ? page.label : page.name}">Page</span>
+            </a>
+        </li>
+
+        <li th:if="${currentUser != null && currentUser.role == 'ADMIN'}">
+            <a href="/admin/categories" th:classappend="${activePage == 'categories'} ? 'active' : ''">
+                <i class="fas fa-tags"></i> Category Master
+            </a>
+        </li>
+        <li th:if="${currentUser != null && currentUser.role == 'ADMIN'}">
+            <a href="/pages/list" th:classappend="${activePage == 'pages'} ? 'active' : ''"><i
+                    class="fas fa-layer-group"></i> Page Master</a>
+        </li>
+
+        <li th:if="${currentUser != null && currentUser.role == 'ADMIN'}">
+            <a href="/admin/shop-products" th:classappend="${activePage == 'shop-products'} ? 'active' : ''">
+                <i class="fas fa-store"></i> Shop Products
+            </a>
+        </li>
+        <li th:if="${currentUser != null && currentUser.role == 'ADMIN'}">
+            <a href="/admin/orders" th:classappend="${activePage == 'orders'} ? 'active' : ''">
+                <i class="fas fa-shopping-bag"></i> Orders
+            </a>
+        </li>
+        <li>
+            <a href="/shop" target="_blank">
+                <i class="fas fa-external-link-alt"></i> Visit Shop
+            </a>
+        </li>
+
+        <li class="mt-4 border-top border-secondary pt-2">
+            <small class="text-muted px-3 text-uppercase" style="font-size: 0.7rem;">Settings</small>
+        </li>
+        <li>
+            <a href="/settings" th:classappend="${activePage == 'settings'} ? 'active' : ''"><i
+                    class="fas fa-user-circle"></i> My Profile</a>
+        </li>
+    </ul>
+</nav>

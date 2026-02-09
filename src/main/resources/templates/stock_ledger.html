@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transaction History - Inventory Manager</title>
+    <!-- Common CSS -->
+    <th:block th:replace="~{fragments/css :: style}"></th:block>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.2/css/all.min.css">
+    <style>
+        .text-success-custom {
+            color: #16a34a;
+            font-weight: 600;
+        }
+
+        .text-danger-custom {
+            color: #dc2626;
+            font-weight: 600;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="d-flex">
+        <!-- Sidebar -->
+        <th:block th:replace="~{fragments/sidebar :: #sidebar}"></th:block>
+
+        <!-- Page Content -->
+        <div id="content" class="w-100">
+            <!-- Topbar -->
+            <th:block th:replace="~{fragments/topbar :: topbar}"></th:block>
+
+            <div class="container-fluid p-4">
+                <h2 class="mb-4 fw-bold">Transaction History</h2>
+
+                <!-- Error Message -->
+                <div th:if="${errorMessage}" class="alert alert-danger" role="alert">
+                    <i class="fas fa-exclamation-triangle me-2"></i>
+                    <span th:text="${errorMessage}">Error Message</span>
+                </div>
+
+                <!-- Search and Filter -->
+                <div class="card-box">
+                    <form th:action="@{/stock-ledger/page}" method="get" class="row g-3 align-items-end">
+                        <div class="col-md-3">
+                            <label for="fromDate" class="form-label">From Date</label>
+                            <input type="date" class="form-control" id="fromDate" name="fromDate"
+                                th:value="${#dates.format(fromDate, 'yyyy-MM-dd')}">
+                        </div>
+                        <div class="col-md-3">
+                            <label for="toDate" class="form-label">To Date</label>
+                            <input type="date" class="form-control" id="toDate" name="toDate"
+                                th:value="${#dates.format(toDate, 'yyyy-MM-dd')}">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label">Search</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-end-0"><i
+                                        class="fas fa-search text-muted"></i></span>
+                                <input type="text" name="keyword" class="form-control border-start-0 ps-0"
+                                    placeholder="Product or Type..." th:value="${keyword}">
+                            </div>
+                        </div>
+                        <div class="col-md-2 d-flex gap-2">
+                            <button class="btn btn-primary w-100" type="submit">Filter</button>
+                            <a th:href="@{/stock-ledger/export/excel(keyword=${keyword}, fromDate=${#dates.format(fromDate, 'yyyy-MM-dd')}, toDate=${#dates.format(toDate, 'yyyy-MM-dd')})}"
+                                class="btn btn-success" target="_blank" title="Export to Excel">
+                                <i class="fas fa-file-excel"></i>
+                            </a>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Table -->
+                <div class="card-box">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>
+                                        <a th:href="@{'/stock-ledger/page?page=' + ${currentPage} + '&sortField=transactionDate&sortDir=' + ${reverseSortDir} + ${keyword != null ? '&keyword=' + keyword : ''} + '&fromDate=' + ${#dates.format(fromDate, 'yyyy-MM-dd')} + '&toDate=' + ${#dates.format(toDate, 'yyyy-MM-dd')}}"
+                                            class="text-decoration-none text-dark">
+                                            Date <i class="fas fa-sort"></i>
+                                        </a>
+                                    </th>
+                                    <th>Product ID</th>
+                                    <th>Product</th>
+                                    <th>Type</th>
+                                    <th>Ref #</th>
+                                    <th>
+                                        <a th:href="@{'/stock-ledger/page?page=' + ${currentPage} + '&sortField=quantity&sortDir=' + ${reverseSortDir} + ${keyword != null ? '&keyword=' + keyword : ''} + '&fromDate=' + ${#dates.format(fromDate, 'yyyy-MM-dd')} + '&toDate=' + ${#dates.format(toDate, 'yyyy-MM-dd')}}"
+                                            class="text-decoration-none text-dark">
+                                            Quantity <i class="fas fa-sort"></i>
+                                        </a>
+                                    </th>
+                                    <th>Performed By</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="trans : ${listTransactions}">
+                                    <td>
+                                        <span th:if="${trans?.transactionDate != null}"
+                                            th:text="${#dates.format(trans.transactionDate, 'yyyy-MM-dd HH:mm')}"></span>
+                                        <span th:if="${trans?.transactionDate == null}">-</span>
+                                    </td>
+                                    <td>
+                                        <!-- Safe Product ID Access -->
+                                        <span th:if="${trans?.product != null}" th:text="${trans.product.id}">ID</span>
+                                        <span th:if="${trans?.product == null}" class="text-muted">-</span>
+                                    </td>
+                                    <td>
+                                        <!-- Safe Product Access -->
+                                        <div th:if="${trans?.product != null}" class="d-flex align-items-center">
+                                            <img th:src="@{${trans.product.imagePath != null && trans.product.imagePath != ''} ? '/product-images/' + ${trans.product.imagePath} : 'https://placehold.co/100x100/e2e8f0/475569?text=IMG'}"
+                                                alt="Img"
+                                                style="width: 32px; height: 32px; object-fit: cover; border-radius: 4px; margin-right: 8px;">
+                                            <span th:text="${trans.product.name}">Product Name</span>
+                                        </div>
+                                        <span th:if="${trans?.product == null}" class="text-muted">Unknown</span>
+                                    </td>
+                                    <td>
+                                        <span
+                                            th:class="${trans?.transactionType == 'SALE' ? 'badge bg-warning text-dark' : (trans?.transactionType == 'RETURN' ? 'badge bg-info' : 'badge bg-success')}"
+                                            th:text="${trans?.transactionType}">TYPE</span>
+                                    </td>
+                                    <td th:text="${trans?.referenceId}">Ref ID</td>
+                                    <td>
+                                        <!-- Safe Quantity Display -->
+                                        <span
+                                            th:class="${trans?.quantity > 0 ? 'text-success-custom' : 'text-danger-custom'}">
+                                            <i
+                                                th:class="${trans?.quantity > 0 ? 'fas fa-arrow-up' : 'fas fa-arrow-down'}"></i>
+                                            <span th:text="${trans?.quantity}">0</span>
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <!-- Safe User Access -->
+                                        <span th:if="${trans?.user != null}"
+                                            th:text="${trans.user.username}">User</span>
+                                        <span th:if="${trans?.user == null}" class="text-muted">System</span>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(listTransactions)}">
+                                    <td colspan="6" class="text-center py-4 text-muted">No transactions found.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination -->
+                    <div class="d-flex justify-content-between align-items-center mt-3" th:if="${totalItems > 0}">
+                        <div class="text-muted">
+                            Showing <span th:text="${(currentPage - 1) * 10 + 1}">1</span> to
+                            <span th:text="${currentPage * 10 > totalItems ? totalItems : currentPage * 10}">10</span>
+                            of
+                            <span th:text="${totalItems}">0</span> entries
+                        </div>
+                        <nav th:if="${totalPages > 0}">
+                            <ul class="pagination mb-0">
+                                <li class="page-item" th:classappend="${currentPage == 1} ? 'disabled'">
+                                    <a class="page-link"
+                                        th:href="@{'/stock-ledger/page?page=' + ${currentPage - 1} + '&sortField=' + ${sortField} + '&sortDir=' + ${sortDir} + ${keyword != null ? '&keyword=' + keyword : ''} + '&fromDate=' + ${#dates.format(fromDate, 'yyyy-MM-dd')} + '&toDate=' + ${#dates.format(toDate, 'yyyy-MM-dd')}}">Previous</a>
+                                </li>
+                                <li class="page-item" th:each="i : ${#numbers.sequence(1, totalPages)}"
+                                    th:classappend="${currentPage == i} ? 'active'">
+                                    <a class="page-link"
+                                        th:href="@{'/stock-ledger/page?page=' + ${i} + '&sortField=' + ${sortField} + '&sortDir=' + ${sortDir} + ${keyword != null ? '&keyword=' + keyword : ''} + '&fromDate=' + ${#dates.format(fromDate, 'yyyy-MM-dd')} + '&toDate=' + ${#dates.format(toDate, 'yyyy-MM-dd')}}"
+                                        th:text="${i}">1</a>
+                                </li>
+                                <li class="page-item" th:classappend="${currentPage == totalPages} ? 'disabled'">
+                                    <a class="page-link"
+                                        th:href="@{'/stock-ledger/page?page=' + ${currentPage + 1} + '&sortField=' + ${sortField} + '&sortDir=' + ${sortDir} + ${keyword != null ? '&keyword=' + keyword : ''} + '&fromDate=' + ${#dates.format(fromDate, 'yyyy-MM-dd')} + '&toDate=' + ${#dates.format(toDate, 'yyyy-MM-dd')}}">Next</a>
+                                </li>
+                            </ul>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Overlay for mobile sidebar -->
+        <div class="overlay"></div>
+    </div>
+</body>
+
+<!-- Scripts -->
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    document.addEventListener("DOMContentLoaded", function () {
+        // Sidebar Toggle
+        const sidebarBtn = document.getElementById("sidebarCollapse");
+        if (sidebarBtn) {
+            sidebarBtn.addEventListener("click", function () {
+                document.getElementById("sidebar").classList.toggle("active");
+                document.querySelector(".overlay").classList.toggle("active");
+            });
+        }
+
+        const overlay = document.querySelector(".overlay");
+        if (overlay) {
+            overlay.addEventListener("click", function () {
+                document.getElementById("sidebar").classList.remove("active");
+                document.querySelector(".overlay").classList.remove("active");
+            });
+        }
+
+        const dismissBtn = document.getElementById("dismiss");
+        if (dismissBtn) {
+            dismissBtn.addEventListener("click", function () {
+                document.getElementById("sidebar").classList.remove("active");
+                document.querySelector(".overlay").classList.remove("active");
+            });
+        }
+    });
+</script>
+</body>
+
+</html>

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Edit Order</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <th:block th:replace="~{fragments/css :: style}"></th:block>
+</head>
+
+<body>
+    <div class="d-flex">
+        <nav th:replace="~{fragments/sidebar :: #sidebar(activePage='orders')}"></nav>
+
+        <div id="content" class="w-100">
+            <nav th:replace="~{fragments/topbar :: nav(pageTitle='Edit Order')}"></nav>
+
+            <div class="container-fluid p-4">
+                <div class="card-box" style="max-width: 800px; margin: 0 auto;">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h4 class="text-primary mb-0">Edit Order #<span th:text="${order.id}">1</span></h4>
+                        <a href="/admin/orders" class="btn btn-secondary btn-sm"><i class="fas fa-arrow-left"></i> Back
+                            to List</a>
+                    </div>
+
+                    <form action="/admin/orders/save" method="post" th:object="${order}">
+                        <input type="hidden" th:field="*{id}" />
+
+                        <!-- Customer Details -->
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Customer Name</label>
+                                <input type="text" th:field="*{customerName}" class="form-control" />
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Mobile Number</label>
+                                <input type="text" th:field="*{mobileNumber}" class="form-control" />
+                            </div>
+                        </div>
+                        <div class="mb-4">
+                            <label class="form-label">Address</label>
+                            <textarea th:field="*{address}" class="form-control" rows="2"></textarea>
+                        </div>
+
+                        <!-- Order Items -->
+                        <h5 class="text-primary border-bottom pb-2 mb-3">Order Items</h5>
+                        <div class="table-responsive">
+                            <table class="table align-middle">
+                                <thead>
+                                    <tr>
+                                        <th>Product</th>
+                                        <th>Price</th>
+                                        <th>Quantity</th>
+                                        <th>Total</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <tr th:each="item, stat : *{items}">
+                                        <input type="hidden" th:field="*{items[__${stat.index}__].id}" />
+                                        <td>
+                                            <div class="d-flex align-items-center">
+                                                <img th:src="@{${item.product.imagePath != null && item.product.imagePath != ''} ? '/product-images/' + ${item.product.imagePath} : 'https://placehold.co/40x40/e2e8f0/475569?text=IMG'}"
+                                                    class="rounded me-2"
+                                                    style="width: 40px; height: 40px; object-fit: cover;">
+                                                <span th:text="${item.product.name}">Product</span>
+                                            </div>
+                                        </td>
+                                        <td th:text="${item.price}">100.0</td>
+                                        <td>
+                                            <input type="number" th:field="*{items[__${stat.index}__].quantity}"
+                                                class="form-control form-control-sm" style="width: 80px;" min="1"
+                                                required />
+                                        </td>
+                                        <td th:text="${item.price * item.quantity}">100.0</td>
+                                        <!-- Note: Total won't update dynamically without JS, but assumes backend recalc -->
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+
+                        <div class="d-flex justify-content-end mt-4">
+                            <button type="submit" class="btn btn-primary px-4">Save Changes</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+        <div class="overlay"></div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            $('#sidebarCollapse, .overlay, #dismiss').on('click', function () {
+                $('#sidebar').toggleClass('active');
+                $('.overlay').toggleClass('active');
+            });
+        });
+    </script>
+</body>
+
+</html>

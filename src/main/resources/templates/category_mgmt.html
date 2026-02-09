@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Manage Categories</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <th:block th:replace="~{fragments/css :: style}"></th:block>
+</head>
+
+<body>
+    <div class="d-flex">
+        <nav th:replace="~{fragments/sidebar :: #sidebar(activePage='categories')}"></nav>
+
+        <div id="content" class="w-100">
+            <nav th:replace="~{fragments/topbar :: nav(pageTitle='Category Master')}"></nav>
+
+            <div class="container-fluid p-4">
+                <div class="row">
+                    <!-- Add/Edit Form -->
+                    <div class="col-md-4 mb-4">
+                        <div class="card-box">
+                            <h5 class="text-primary mb-3">Add/Edit Category</h5>
+                            <form action="/admin/categories/save" method="post" enctype="multipart/form-data">
+                                <input type="hidden" name="id" id="catId">
+
+                                <div class="mb-3">
+                                    <label class="form-label">Category Name</label>
+                                    <input type="text" name="name" id="catName" class="form-control" required>
+                                    <small class="text-muted">Must match Product category exactly.</small>
+                                </div>
+
+                                <div class="mb-3">
+                                    <label class="form-label">Category Image</label>
+                                    <input type="file" name="image" class="form-control" accept="image/*">
+                                </div>
+
+                                <button type="submit" class="btn btn-primary w-100">Save Category</button>
+                                <button type="button" class="btn btn-secondary w-100 mt-2"
+                                    onclick="resetForm()">Reset</button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- List -->
+                    <div class="col-md-8">
+                        <div class="card-box">
+                            <h5 class="text-primary mb-3">Existing Categories</h5>
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle">
+                                    <thead>
+                                        <tr>
+                                            <th>Image</th>
+                                            <th>Name</th>
+                                            <th>Accctions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr th:each="c : ${categories}">
+                                            <td>
+                                                <img th:if="${c.imagePath != null}"
+                                                    th:src="@{'/product-images/' + ${c.imagePath}}"
+                                                    style="width: 40px; height: 40px; object-fit: cover; border-radius: 5px;">
+                                                <i th:unless="${c.imagePath != null}"
+                                                    class="fas fa-image text-muted fs-4"></i>
+                                            </td>
+                                            <td th:text="${c.name}">Name</td>
+                                            <td>
+                                                <button class="btn btn-sm btn-outline-primary me-2"
+                                                    th:onclick="editCategory([[${c.id}]], [[${c.name}]])">
+                                                    <i class="fas fa-edit"></i>
+                                                </button>
+                                                <a th:href="@{'/admin/categories/delete/' + ${c.id}}"
+                                                    class="btn btn-sm btn-outline-danger"
+                                                    onclick="return confirm('Delete this category?')">
+                                                    <i class="fas fa-trash"></i>
+                                                </a>
+                                            </td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="overlay"></div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            $('#sidebarCollapse, .overlay, #dismiss').on('click', function () {
+                $('#sidebar').toggleClass('active');
+                $('.overlay').toggleClass('active');
+            });
+        });
+
+        function editCategory(id, name) {
+            document.getElementById('catId').value = id;
+            document.getElementById('catName').value = name;
+        }
+
+        function resetForm() {
+            document.getElementById('catId').value = '';
+            document.getElementById('catName').value = '';
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Create Invoice</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+    <!-- Inline CSS Fragment -->
+    <th:block th:replace="~{fragments/css :: style}"></th:block>
+</head>
+
+<body>
+
+    <div class="overlay"></div>
+
+    <!-- Sidebar -->
+    <nav th:replace="~{fragments/sidebar :: #sidebar(activePage='invoices')}"></nav>
+
+    <!-- Page Content -->
+    <div id="content">
+
+        <!-- Topbar -->
+        <nav th:replace="~{fragments/topbar :: nav(pageTitle='Create Invoice')}"></nav>
+
+        <div class="container-fluid p-4">
+
+            <div class="card-box">
+                <h4 class="text-primary mb-4">Invoice Entry</h4>
+
+                <form th:action="@{/invoice/save}" th:object="${invoice}" method="post"
+                    onsubmit="return confirm('Confirm Stock Update? This will permanently update inventory stock.');">
+                    <input type="hidden" th:field="*{id}" />
+                    <!-- Bind PO Entry ID. Using name='poEntry' hoping for DomainClassConverter or just ID binding -->
+                    <input type="hidden" name="poEntry" th:value="${invoice.poEntry.id}" />
+
+                    <div class="row mb-3">
+                        <div class="col-md-3">
+                            <label>System ID</label>
+                            <input type="text" th:field="*{invoiceNumber}" class="form-control" readonly />
+                        </div>
+                        <div class="col-md-3">
+                            <label>Ref / Manual Inv #</label>
+                            <input type="text" th:field="*{manualInvoiceNumber}" class="form-control"
+                                placeholder="Optional" />
+                        </div>
+                        <div class="col-md-3">
+                            <label>Invoice Date</label>
+                            <input type="date" th:field="*{invoiceDate}" class="form-control" required />
+                        </div>
+                        <div class="col-md-3">
+                            <label>PO Number</label>
+                            <input type="text" th:value="${invoice.poEntry.poNumber}" class="form-control" readonly />
+                        </div>
+                    </div>
+                    <div class="row mb-3">
+                        <div class="col-md-3">
+                            <label>Vendor</label>
+                            <input type="text" th:value="${invoice.poEntry.vendor}" class="form-control" readonly />
+                        </div>
+                    </div>
+
+                    <h4>Items</h4>
+                    <table class="table table-bordered" id="itemsTable">
+                        <thead>
+                            <tr>
+                                <th>Product</th>
+                                <th>Quantity</th>
+                                <th>Rate</th>
+                                <th>Amount</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="itemsBody">
+                            <tr th:each="item, itemStat : *{items}" class="item-row">
+                                <td>
+                                    <input type="hidden" th:field="*{items[__${itemStat.index}__].id}" />
+                                    <div class="d-flex align-items-center">
+                                        <img th:src="@{${item.product.imagePath != null && item.product.imagePath != ''} ? '/product-images/' + ${item.product.imagePath} : 'https://placehold.co/40x40/e2e8f0/475569?text=IMG'}"
+                                            class="me-2 rounded" style="width: 40px; height: 40px; object-fit: cover;">
+                                        <span th:text="${item.product.name}">Product Name</span>
+                                    </div>
+                                    <input type="hidden" th:field="*{items[__${itemStat.index}__].product}" />
+                                </td>
+                                <td>
+                                    <input type="number" th:field="*{items[__${itemStat.index}__].quantity}"
+                                        class="form-control quantity-input" min="1" required />
+                                </td>
+                                <td>
+                                    <input type="number" th:field="*{items[__${itemStat.index}__].rate}"
+                                        class="form-control rate-input" step="0.01" min="0" required />
+                                </td>
+                                <td>
+                                    <input type="number" th:field="*{items[__${itemStat.index}__].amount}"
+                                        class="form-control amount-input" readonly />
+                                </td>
+                                <td>
+                                    <!-- Invoice items usually tracked against PO items, so maybe no delete? But allow for now -->
+                                    <button type="button" class="btn btn-danger btn-sm remove-row">X</button>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <div class="text-center">
+                        <button type="submit" class="btn btn-primary px-5">Save Invoice</button>
+                        <a href="/po/list" class="btn btn-secondary px-5">Cancel</a>
+                    </div>
+                </form>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            // Sidebar Toggle
+            $('#sidebarCollapse, .overlay, #dismiss').on('click', function () {
+                $('#sidebar').toggleClass('active');
+                $('.overlay').toggleClass('active');
+            });
+        });
+    </script>
+
+    <script th:inline="javascript">
+        /*<![CDATA[*/
+        $(document).ready(function () {
+            function calculateRow(row) {
+                let qty = parseFloat(row.find('.quantity-input').val()) || 0;
+                let rate = parseFloat(row.find('.rate-input').val()) || 0;
+                row.find('.amount-input').val((qty * rate).toFixed(2));
+            }
+
+            $(document).on('input', '.quantity-input, .rate-input', function () {
+                calculateRow($(this).closest('tr'));
+            });
+
+            $(document).on('click', '.remove-row', function () {
+                $(this).closest('tr').remove();
+            });
+        });
+        /*]]>*/
+    </script>
+</body>
+
+</html>

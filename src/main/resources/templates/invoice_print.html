@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>Invoice Print</title>
+    <style>
+        body {
+            font-family: 'Helvetica Neue', Helvetica, Arial, sans-serif;
+            color: #555;
+            max-width: 800px;
+            margin: auto;
+            padding: 30px;
+            font-size: 16px;
+            line-height: 24px;
+        }
+
+        .invoice-box {
+            border: 1px solid #eee;
+            box-shadow: 0 0 10px rgba(0, 0, 0, .15);
+            padding: 30px;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+        }
+
+        .header h1 {
+            margin: 0;
+            color: #333;
+        }
+
+        .header-details {
+            text-align: right;
+        }
+
+        .invoice-details {
+            margin-bottom: 40px;
+        }
+
+        table {
+            width: 100%;
+            line-height: inherit;
+            text-align: left;
+            border-collapse: collapse;
+        }
+
+        table td,
+        table th {
+            padding: 10px;
+            border-bottom: 1px solid #eee;
+        }
+
+        table th {
+            background: #f8f9fa;
+            font-weight: bold;
+        }
+
+        .total {
+            text-align: right;
+            margin-top: 20px;
+            font-size: 1.2em;
+            font-weight: bold;
+            color: #333;
+        }
+
+        @media print {
+            .invoice-box {
+                border: 0;
+                box-shadow: none;
+            }
+
+            .no-print {
+                display: none;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <div class="no-print" style="margin-bottom: 20px; text-align: right;">
+        <button onclick="window.print()"
+            style="padding: 10px 20px; background: #007bff; color: white; border: none; cursor: pointer;">Print
+            PDF</button>
+    </div>
+
+    <div class="invoice-box">
+        <div class="header">
+            <div>
+                <h1>INVOICE</h1>
+                <p><strong>Arun Enterprises</strong><br>
+                    Dukheri Ambala, 133004<br>
+                    Haryana</p>
+            </div>
+            <div class="header-details">
+                <p>
+                    <strong>Invoice #:</strong> <span th:text="${invoice.invoiceNumber}">INV-123</span><br>
+                    <strong>Ref #:</strong> <span th:text="${invoice.manualInvoiceNumber}">REF-123</span><br>
+                    <strong>Date:</strong> <span th:text="${invoice.invoiceDate}">2025-01-01</span><br>
+                    <strong>PO #:</strong> <span
+                        th:text="${invoice.poEntry != null} ? ${invoice.poEntry.poNumber} : '-'">PO-999</span>
+                </p>
+            </div>
+        </div>
+
+        <table class="table">
+            <thead>
+                <tr>
+                    <th>Item</th>
+                    <th style="text-align: right;">Rate</th>
+                    <th style="text-align: right;">Qty</th>
+                    <th style="text-align: right;">Amount</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr th:each="item : ${invoice.items}">
+                    <td th:text="${item.product.name}">Product Name</td>
+                    <td th:text="${item.rate}" style="text-align: right;">100.00</td>
+                    <td th:text="${item.quantity}" style="text-align: right;">2</td>
+                    <td th:text="${item.amount}" style="text-align: right;">200.00</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="total">
+            Total: <span th:text="${invoice.grandTotal}">200.00</span>
+        </div>
+    </div>
+</body>
+
+</html>

@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Settings</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <th:block th:replace="~{fragments/css :: style}"></th:block>
+</head>
+
+<body>
+
+    <div class="d-flex">
+        <!-- Sidebar -->
+        <nav th:replace="~{fragments/sidebar :: #sidebar(activePage='settings')}"></nav>
+
+        <!-- Page Content -->
+        <div id="content" class="w-100">
+
+            <!-- Topbar -->
+            <nav th:replace="~{fragments/topbar :: nav(pageTitle='Settings')}"></nav>
+
+            <div class="container-fluid p-4">
+                <div class="card-box" style="max-width: 600px; margin: 0 auto;">
+                    <h4 class="text-primary mb-4">Edit Profile</h4>
+
+                    <div th:if="${param.settingsSaved}" class="alert alert-success">
+                        Profile updated successfully!
+                    </div>
+
+                    <form th:action="@{/settings/save}" th:object="${user}" method="post">
+                        <input type="hidden" th:field="*{id}" />
+                        <!-- Hidden field to pass role/other uneditable fields if needed, 
+                             though Controller fetches from DB usually safest. 
+                             Here we just need ID to identify user. -->
+
+                        <div class="mb-3">
+                            <label class="form-label">Username</label>
+                            <!-- Read-only, cannot change ID -->
+                            <input type="text" th:field="*{username}" class="form-control" readonly disabled />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Full Name</label>
+                            <input type="text" th:field="*{fullName}" class="form-control" required />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">New Password</label>
+                            <input type="password" th:field="*{password}" class="form-control"
+                                placeholder="Leave blank to keep current password" />
+                            <small class="text-muted">Enter a new value only if you want to change it.</small>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Email</label>
+                            <input type="email" th:field="*{email}" class="form-control" />
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label">Mobile</label>
+                            <input type="text" th:field="*{mobile}" class="form-control" />
+                        </div>
+
+
+                        <div class="d-flex justify-content-end gap-2">
+                            <a href="/dashboard" class="btn btn-secondary">Cancel</a>
+                            <button type="submit" class="btn btn-primary px-4">Update Profile</button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- Overlay for mobile sidebar -->
+        <div class="overlay"></div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            // Sidebar Toggle
+            $('#sidebarCollapse, .overlay, #dismiss').on('click', function () {
+                $('#sidebar').toggleClass('active');
+                $('.overlay').toggleClass('active');
+            });
+        });
+    </script>
+</body>
+
+</html>

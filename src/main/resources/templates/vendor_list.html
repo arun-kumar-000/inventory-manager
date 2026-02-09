@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vendor Master</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <th:block th:replace="~{fragments/css :: style}"></th:block>
+    <style>
+        .sort-icon {
+            font-size: 0.8em;
+            margin-left: 5px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="d-flex">
+        <!-- Sidebar -->
+        <nav th:replace="~{fragments/sidebar :: #sidebar(activePage='vendors')}"></nav>
+
+        <!-- Page Content -->
+        <div id="content" class="w-100">
+
+            <!-- Topbar -->
+            <nav th:replace="~{fragments/topbar :: nav(pageTitle='Vendor Master')}"></nav>
+
+            <div class="container-fluid p-4">
+
+                <div class="card-box">
+                    <div class="d-flex justify-content-between align-items-center mb-4">
+                        <h4 class="text-primary mb-0">Vendor List</h4>
+                        <a href="/vendor/new" class="btn btn-success"><i class="fas fa-plus"></i> Add Vendor</a>
+                    </div>
+
+                    <form action="/vendor/list" method="get" class="row g-2 align-items-end mb-4">
+                        <div class="col-md-4">
+                            <label class="form-label small text-muted">Search</label>
+                            <input type="text" name="keyword" class="form-control"
+                                placeholder="Search by Name, Mobile, Email..." th:value="${keyword}">
+                        </div>
+                        <div class="col-md-2">
+                            <button type="submit" class="btn btn-primary w-100"><i class="fas fa-search"></i>
+                                Search</button>
+                        </div>
+                    </form>
+
+                    <div class="table-responsive">
+                        <table class="table table-striped table-hover table-bordered align-middle">
+                            <thead class="table-light">
+                                <tr>
+                                    <th>
+                                        <a th:href="@{/vendor/list(pageNo=${currentPage}, sortField='id', sortDir=${reverseSortDir}, keyword=${keyword})}"
+                                            class="text-decoration-none text-dark">
+                                            ID <i class="fas fa-sort sort-icon"></i>
+                                        </a>
+                                    </th>
+                                    <th>
+                                        <a th:href="@{/vendor/list(pageNo=${currentPage}, sortField='name', sortDir=${reverseSortDir}, keyword=${keyword})}"
+                                            class="text-decoration-none text-dark">
+                                            Name <i class="fas fa-sort sort-icon"></i>
+                                        </a>
+                                    </th>
+                                    <th>Mobile</th>
+                                    <th>State/Code</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr th:each="v : ${listVendors}">
+                                    <td th:text="${v.id}">1</td>
+                                    <td th:text="${v.name}">Vendor Name</td>
+                                    <td th:text="${v.mobile}">9999999999</td>
+                                    <td th:text="${v.state + ' (' + v.stateCode + ')'}">Delhi (07)</td>
+                                    <td>
+                                        <span th:if="${!v.inactive}" class="badge bg-success">Active</span>
+                                        <span th:if="${v.inactive}" class="badge bg-danger">Inactive</span>
+                                    </td>
+                                    <td>
+                                        <a th:href="@{'/vendor/edit/' + ${v.id}}" class="btn btn-sm btn-info text-white"
+                                            title="Edit"><i class="fas fa-edit"></i></a>
+                                        <a th:href="@{'/vendor/delete/' + ${v.id}}" class="btn btn-sm btn-danger"
+                                            title="Delete" onclick="return confirm('Are you sure?')"><i
+                                                class="fas fa-trash"></i></a>
+                                    </td>
+                                </tr>
+                                <tr th:if="${#lists.isEmpty(listVendors)}">
+                                    <td colspan="6" class="text-center text-muted py-4">No vendors found.</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Pagination Controls -->
+                    <div th:if="${totalPages > 0}" class="d-flex justify-content-between align-items-center mt-3">
+                        <div class="text-muted small">
+                            Total Items: [[${totalItems}]]
+                        </div>
+                        <nav>
+                            <ul class="pagination mb-0">
+                                <li class="page-item" th:classappend="${currentPage == 1} ? 'disabled'">
+                                    <a class="page-link"
+                                        th:href="@{/vendor/list(pageNo=${currentPage - 1}, sortField=${sortField}, sortDir=${sortDir}, keyword=${keyword})}">Previous</a>
+                                </li>
+
+                                <li class="page-item" th:each="i : ${#numbers.sequence(1, totalPages)}"
+                                    th:classappend="${currentPage == i} ? 'active'">
+                                    <a class="page-link"
+                                        th:href="@{/vendor/list(pageNo=${i}, sortField=${sortField}, sortDir=${sortDir}, keyword=${keyword})}">[[${i}]]</a>
+                                </li>
+
+                                <li class="page-item" th:classappend="${currentPage == totalPages} ? 'disabled'">
+                                    <a class="page-link"
+                                        th:href="@{/vendor/list(pageNo=${currentPage + 1}, sortField=${sortField}, sortDir=${sortDir}, keyword=${keyword})}">Next</a>
+                                </li>
+                            </ul>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Overlay for mobile sidebar -->
+        <div class="overlay"></div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            // Sidebar Toggle
+            $('#sidebarCollapse, .overlay, #dismiss').on('click', function () {
+                $('#sidebar').toggleClass('active');
+                $('.overlay').toggleClass('active');
+            });
+        });
+    </script>
+</body>
+
+</html>

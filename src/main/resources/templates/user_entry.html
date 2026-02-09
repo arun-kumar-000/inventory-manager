@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <title>User Entry</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <th:block th:replace="~{fragments/css :: style}"></th:block>
+</head>
+
+<body>
+
+    <div class="overlay"></div>
+
+    <!-- Sidebar -->
+    <nav th:replace="~{fragments/sidebar :: #sidebar(activePage='users')}"></nav>
+
+    <!-- Page Content -->
+    <div id="content">
+
+        <!-- Topbar -->
+        <nav th:replace="~{fragments/topbar :: nav(pageTitle='User Details')}"></nav>
+
+        <div class="container-fluid p-4">
+            <div class="card-box" style="max-width: 600px; margin: 0 auto;">
+                <h4 class="text-primary mb-4">User Details</h4>
+
+                <form th:action="@{/users/save}" th:object="${user}" method="post">
+                    <input type="hidden" th:field="*{id}" />
+
+                    <div class="mb-3">
+                        <label class="form-label">Username</label>
+                        <input type="text" th:field="*{username}" class="form-control" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Full Name</label>
+                        <input type="text" th:field="*{fullName}" class="form-control" required />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Password</label>
+                        <input type="password" th:field="*{password}" class="form-control"
+                            th:required="${user.id == null}"
+                            placeholder="Leave blank to keep existing password (if editing)" />
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Role</label>
+                        <select th:field="*{role}" class="form-select">
+                            <option value="USER">User</option>
+                            <option value="ADMIN">Admin</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label d-block">Accessible Pages</label>
+                        <div class="form-check mb-2">
+                            <input class="form-check-input" type="checkbox" id="selectAllPages">
+                            <label class="form-check-label fw-bold" for="selectAllPages">Select All</label>
+                        </div>
+                        <div class="form-check form-check-inline" th:each="page : ${listAllPages}">
+                            <input class="form-check-input page-checkbox" type="checkbox" th:field="*{accessiblePages}"
+                                th:value="${page.id}" th:id="${'page_' + page.id}">
+                            <label class="form-check-label" th:for="${'page_' + page.id}"
+                                th:text="${page.name}"></label>
+                        </div>
+                        <small class="text-warning d-block mt-1" th:if="${#lists.isEmpty(listAllPages)}">
+                            No pages defined. Go to <a href="/pages/list">Page Master</a> to create pages.
+                        </small>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label">Email</label>
+                        <input type="email" th:field="*{email}" class="form-control" />
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Mobile</label>
+                        <input type="text" th:field="*{mobile}" class="form-control" />
+                    </div>
+
+                    <div class="d-flex justify-content-end gap-2">
+                        <a href="/users/list" class="btn btn-secondary">Cancel</a>
+                        <button type="submit" class="btn btn-primary px-4">Save</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            // Sidebar Toggle
+            $('#sidebarCollapse, .overlay, #dismiss').on('click', function () {
+                $('#sidebar').toggleClass('active');
+                $('.overlay').toggleClass('active');
+            });
+
+            // Select All Pages functionality
+            $('#selectAllPages').on('change', function () {
+                $('.page-checkbox').prop('checked', $(this).is(':checked'));
+            });
+
+            // Update Select All if individual checkboxes change
+            $('.page-checkbox').on('change', function () {
+                var allChecked = $('.page-checkbox').length === $('.page-checkbox:checked').length;
+                $('#selectAllPages').prop('checked', allChecked);
+            });
+        });
+    </script>
+</body>
+
+</html>

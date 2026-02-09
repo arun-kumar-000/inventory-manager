@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Create Purchase Order</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #4f46e5;
+            --bg-color: #f3f4f6;
+            --text-dark: #1e293b;
+            --text-muted: #64748b;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        .header {
+            background: white;
+            padding: 12px 15px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            z-index: 100;
+            flex-shrink: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header h4 {
+            color: var(--text-dark);
+            font-weight: 700;
+            margin: 0;
+            font-size: 1.1rem;
+        }
+
+        /* Main Layout */
+        .po-container {
+            display: flex;
+            flex-grow: 1;
+            overflow: hidden;
+            height: 100%;
+            padding-bottom: 70px;
+            /* Space for footer */
+        }
+
+        /* Column 1: Categories (Sidebar) */
+        .category-sidebar {
+            width: 80px;
+            background: #fff;
+            overflow-y: auto;
+            flex-shrink: 0;
+            border-right: 1px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 10px;
+        }
+
+        @media (min-width: 992px) {
+            .category-sidebar {
+                width: 180px;
+                align-items: stretch;
+                padding: 15px;
+            }
+        }
+
+        .category-item {
+            cursor: pointer;
+            border-radius: 12px;
+            margin-bottom: 8px;
+            padding: 10px 5px;
+            text-align: center;
+            transition: all 0.2s;
+            color: var(--text-muted);
+            border: 1px solid transparent;
+        }
+
+        @media (min-width: 992px) {
+            .category-item {
+                display: flex;
+                align-items: center;
+                text-align: left;
+                padding: 10px 15px;
+            }
+        }
+
+        .category-item:hover,
+        .category-item.active {
+            background-color: #e0e7ff;
+            color: var(--primary-color);
+            border-color: #c7d2fe;
+            font-weight: 600;
+        }
+
+        .cat-img {
+            width: 30px;
+            height: 30px;
+            object-fit: cover;
+            border-radius: 50%;
+            margin-bottom: 5px;
+            background: #f1f5f9;
+        }
+
+        @media (min-width: 992px) {
+            .cat-img {
+                margin-bottom: 0;
+                margin-right: 12px;
+            }
+        }
+
+        .cat-name {
+            font-size: 0.70rem;
+            line-height: 1.2;
+        }
+
+        @media (min-width: 992px) {
+            .cat-name {
+                font-size: 0.9rem;
+            }
+        }
+
+        /* Column 2: Product Grid */
+        .product-grid-area {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 15px;
+            background: #f8fafc;
+        }
+
+        .product-card {
+            background: white;
+            border-radius: 16px;
+            padding: 12px;
+            border: 1px solid #e2e8f0;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            transition: transform 0.2s;
+            position: relative;
+        }
+
+        .product-card:hover {
+            border-color: var(--primary-color);
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.05);
+        }
+
+        .product-img-container {
+            height: 110px;
+            text-align: center;
+            margin-bottom: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .product-img {
+            max-height: 100%;
+            max-width: 100%;
+            object-fit: contain;
+        }
+
+        .product-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-dark);
+            margin-bottom: 4px;
+            line-height: 1.3;
+            height: 2.6em;
+            overflow: hidden;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+        }
+
+        .pack-size {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            background: #f1f5f9;
+            padding: 2px 6px;
+            border-radius: 4px;
+            display: inline-block;
+            margin-bottom: 8px;
+        }
+
+        .price-section {
+            margin-top: auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .price-current {
+            font-size: 0.95rem;
+            font-weight: 700;
+            color: var(--text-dark);
+        }
+
+        .price-label {
+            font-size: 0.65rem;
+            color: var(--text-muted);
+            display: block;
+        }
+
+        /* Functional Add Button (Shop Style) */
+        .add-btn-container {
+            width: 80px;
+            height: 32px;
+            position: relative;
+        }
+
+        .btn-add {
+            width: 100%;
+            height: 100%;
+            border: 1px solid var(--primary-color);
+            color: var(--primary-color);
+            background: white;
+            font-weight: 700;
+            font-size: 0.8rem;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            text-transform: uppercase;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.05);
+        }
+
+        .btn-add:hover {
+            background-color: #eff6ff;
+        }
+
+        .btn-qty {
+            width: 100%;
+            height: 100%;
+            background: var(--primary-color);
+            color: white;
+            border-radius: 6px;
+            display: none;
+            /* Hidden by default */
+            align-items: center;
+            justify-content: space-between;
+            font-weight: 600;
+            font-size: 0.9rem;
+        }
+
+        .qty-action {
+            width: 25px;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            font-size: 1rem;
+            -webkit-user-select: none;
+            user-select: none;
+        }
+
+        .qty-action:hover {
+            background-color: rgba(255, 255, 255, 0.2);
+        }
+
+        /* Column 3: PO Details & Items (Cart) */
+        .po-cart-panel {
+            width: 320px;
+            background: white;
+            border-left: 1px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            flex-shrink: 0;
+            z-index: 50;
+            transition: transform 0.3s ease;
+        }
+
+        @media (min-width: 1400px) {
+            .po-cart-panel {
+                width: 380px;
+            }
+        }
+
+        .cart-header {
+            padding: 15px;
+            border-bottom: 1px solid #e2e8f0;
+            background: #fff;
+        }
+
+        .cart-body {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 15px;
+            padding-bottom: 80px;
+            /* Space if we had internal footer */
+        }
+
+        .po-item-row {
+            display: flex;
+            align-items: center;
+            margin-bottom: 12px;
+            padding-bottom: 12px;
+            border-bottom: 1px dashed #e2e8f0;
+        }
+
+        .po-item-row:last-child {
+            border-bottom: none;
+        }
+
+        .po-item-qty {
+            width: 50px;
+        }
+
+        .po-item-rate {
+            width: 70px;
+        }
+
+        .po-item-info {
+            flex-grow: 1;
+            padding: 0 10px;
+            min-width: 0;
+        }
+
+        .po-item-name {
+            font-size: 0.85rem;
+            font-weight: 600;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            display: block;
+        }
+
+        .po-item-sub {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        /* Fixed Bottom Footer for Save */
+        .po-footer {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            width: 100%;
+            background: white;
+            border-top: 1px solid #e2e8f0;
+            padding: 12px 20px;
+            box-shadow: 0 -4px 6px -1px rgba(0, 0, 0, 0.05);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 1000;
+        }
+
+        .total-display {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .total-label {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+        }
+
+        .total-amount {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: var(--text-dark);
+        }
+
+        .btn-save-po {
+            background-color: var(--primary-color);
+            color: white;
+            font-weight: 600;
+            padding: 10px 30px;
+            border-radius: 8px;
+            border: none;
+            box-shadow: 0 4px 6px rgba(79, 70, 229, 0.3);
+            text-decoration: none;
+            font-size: 1rem;
+        }
+
+        .btn-save-po:hover {
+            background-color: #4338ca;
+            color: white;
+        }
+
+        /* Responsive */
+        @media (max-width: 991px) {
+            .po-container {
+                flex-direction: column;
+            }
+
+            .category-sidebar {
+                width: 100%;
+                height: 60px;
+                flex-direction: row;
+                overflow-x: auto;
+                border-right: none;
+                border-bottom: 1px solid #e2e8f0;
+                padding: 10px;
+            }
+
+            .category-item {
+                flex-direction: column;
+                min-width: 70px;
+                margin-right: 12px;
+                margin-bottom: 0;
+                padding: 5px;
+            }
+
+            .category-item span {
+                display: none;
+            }
+
+            /* Show only icon/image on mobile if very tight, or wrap */
+            .category-item span.cat-name {
+                display: block;
+                font-size: 0.65rem;
+            }
+
+            .po-cart-panel {
+                /* Hide cart logic on mobile main view, use footer to verify/save */
+                display: none;
+                /* See JS toggle */
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                z-index: 2000;
+                overflow-y: auto;
+            }
+
+            .product-grid-area {
+                padding-bottom: 100px;
+                /* Space for footer */
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+    <form th:action="@{/po/save}" th:object="${po}" method="post" id="poForm" class="d-flex flex-column h-100">
+        <input type="hidden" th:field="*{id}" />
+
+        <!-- Top Header -->
+        <div class="header">
+            <div class="d-flex align-items-center">
+                <a href="/po/list" class="text-secondary me-3"><i class="fas fa-arrow-left"></i></a>
+                <h4 th:text="${po.id == null ? 'New PO' : 'Edit PO ' + po.poNumber}">New PO</h4>
+            </div>
+            <div class="d-flex align-items-center gap-2">
+                <div class="input-group input-group-sm" style="max-width: 200px;">
+                    <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
+                    <input type="text" class="form-control bg-light border-start-0 ps-0" placeholder="Search..."
+                        id="pSearch" onkeyup="filterProducts()">
+                </div>
+            </div>
+        </div>
+
+        <div class="po-container">
+            <!-- Sidebar -->
+            <div class="category-sidebar">
+                <div class="category-item active" onclick="filterCategory('all', this)">
+                    <div class="cat-img d-flex align-items-center justify-content-center">
+                        <i class="fas fa-th-large"></i>
+                    </div>
+                    <span class="cat-name">All</span>
+                </div>
+
+                <div th:each="cat : ${categories}" class="category-item"
+                    th:onclick="filterCategory([[${cat.name}]], this)">
+                    <img th:if="${cat.imagePath != null}" th:src="@{'/product-images/' + ${cat.imagePath}}"
+                        class="cat-img">
+                    <div th:unless="${cat.imagePath != null}"
+                        class="cat-img d-flex align-items-center justify-content-center">
+                        <i class="fas fa-tag"></i>
+                    </div>
+                    <span class="cat-name" th:text="${cat.name}">Cat</span>
+                </div>
+
+                <div th:each="catName : ${missingCategories}" class="category-item"
+                    th:onclick="filterCategory([[${catName}]], this)">
+                    <div class="cat-img d-flex align-items-center justify-content-center">
+                        <i class="fas fa-cube"></i>
+                    </div>
+                    <span class="cat-name" th:text="${catName}">Cat</span>
+                </div>
+            </div>
+
+            <!-- Product Grid -->
+            <div class="product-grid-area">
+                <div class="row row-cols-2 row-cols-md-3 row-cols-lg-3 row-cols-xl-4 g-2 g-md-3" id="productGrid">
+                    <div class="col product-item" th:each="p : ${listProducts}" th:data-category="${p.category}"
+                        th:data-name="${p.name.toLowerCase()}">
+                        <div class="product-card">
+                            <div class="product-img-container">
+                                <img th:src="@{${p.imagePath != null && p.imagePath != ''} ? '/product-images/' + ${p.imagePath} : 'https://placehold.co/300x300/e2e8f0/475569?text=IMG'}"
+                                    class="product-img">
+                            </div>
+                            <div style="flex-grow: 1;">
+                                <div class="pack-size" th:if="${p.packSize != null && p.packSize != ''}"
+                                    th:text="'Pack: ' + ${p.packSize}">Pack: 1kg</div>
+                                <h6 class="product-title" th:text="${p.name}">Product Name</h6>
+                                <div class="price-section">
+                                    <div>
+                                        <span class="price-label">Rate</span>
+                                        <span class="price-current" th:text="'₹' + ${p.purchasePrice}">₹100</span>
+                                    </div>
+                                    <!-- Dynamic Add Button -->
+                                    <div class="add-btn-container" th:data-id="${p.id}" th:data-name="${p.name}"
+                                        th:data-price="${p.purchasePrice}" th:data-pack="${p.packSize}">
+                                        <div class="btn-add" onclick="updatePoItemFromCard(this, 1)">ADD</div>
+                                        <div class="btn-qty">
+                                            <span class="qty-action" onclick="updatePoItemFromCard(this, -1)">-</span>
+                                            <span class="qty-val">1</span>
+                                            <span class="qty-action" onclick="updatePoItemFromCard(this, 1)">+</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div id="noResults" class="text-center mt-5 text-muted" style="display:none;">
+                    <i class="fas fa-search fs-1 mb-3"></i>
+                    <p>No products found matching your search.</p>
+                </div>
+            </div>
+
+            <!-- Right Panel: PO Details & Items -->
+            <div class="po-cart-panel d-none d-lg-flex" id="poRightPanel">
+                <div class="cart-header d-flex justify-content-between align-items-center">
+                    <h6 class="fw-bold mb-0">PO Details</h6>
+                    <button type="button" class="btn-close d-lg-none" onclick="toggleMobilePanel()"></button>
+                </div>
+
+                <div class="p-3 bg-white border-bottom">
+                    <div class="row g-2">
+                        <div class="col-12">
+                            <div class="form-floating">
+                                <input type="text" th:field="*{poNumber}" class="form-control form-control-sm"
+                                    id="poNumber" placeholder="PO#" readonly>
+                                <label for="poNumber">PO Number</label>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="form-floating">
+                                <input type="date" th:field="*{poDate}" class="form-control form-control-sm" id="poDate"
+                                    placeholder="Date" required>
+                                <label for="poDate">Date</label>
+                            </div>
+                        </div>
+                        <div class="col-6">
+                            <div class="form-floating">
+                                <select th:field="*{status}" class="form-select form-select-sm">
+                                    <option value="OPEN">OPEN</option>
+                                    <option value="PENDING">PENDING</option>
+                                    <option value="CLOSED">CLOSED</option>
+                                </select>
+                                <label>Status</label>
+                            </div>
+                        </div>
+                        <div class="col-12">
+                            <div class="form-floating">
+                                <select th:field="*{vendor}" class="form-select form-select-sm" required>
+                                    <option value="">Select Vendor</option>
+                                    <option th:each="v : ${listVendors}" th:value="${v.name}" th:text="${v.name}">
+                                    </option>
+                                </select>
+                                <label>Vendor</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="px-3 py-2 bg-light border-bottom d-flex justify-content-between align-items-center">
+                    <span class="small fw-bold text-secondary">ITEMS (<span id="itemCount">0</span>)</span>
+                    <button type="button" class="btn btn-link btn-sm p-0 text-danger small"
+                        onclick="clearAll()">Clear</button>
+                </div>
+
+                <div class="cart-body" id="itemsList">
+                    <!-- Items will be injected here -->
+                    <div th:each="item, itemStat : *{items}" class="po-item-row" th:id="'row-' + ${item.product.id}"
+                        th:data-id="${item.product.id}">
+                        <div class="po-item-info">
+                            <input type="hidden" th:name="|items[${itemStat.index}].id|" th:value="${item.id}" />
+                            <input type="hidden" th:name="|items[${itemStat.index}].product|"
+                                th:value="${item.product.id}" class="item-product-id" />
+                            <span class="po-item-name" th:text="${item.product.name}">Product</span>
+                            <span class="po-item-sub">Total: ₹<span class="item-amount"
+                                    th:text="${item.amount}">0</span></span>
+                        </div>
+                        <div class="d-flex flex-column gap-1">
+                            <div class="input-group input-group-sm po-item-qty">
+                                <input type="number" th:name="|items[${itemStat.index}].quantity|"
+                                    th:value="${item.quantity}" class="form-control px-1 text-center quantity-input"
+                                    min="1" required onchange="manualQtyChange(this)">
+                            </div>
+                            <div class="input-group input-group-sm po-item-rate">
+                                <input type="number" th:name="|items[${itemStat.index}].rate|" th:value="${item.rate}"
+                                    class="form-control px-1 text-center rate-input" step="0.01" required
+                                    onchange="manualRateChange(this)">
+                            </div>
+                            <input type="hidden" th:name="|items[${itemStat.index}].amount|" th:value="${item.amount}"
+                                class="amount-input">
+                        </div>
+                        <button type="button" class="btn btn-sm text-danger ms-1" onclick="completelyRemoveRow(this)"><i
+                                class="fas fa-times"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Fixed Bottom Footer using shop style ish -->
+        <div class="po-footer">
+            <div class="total-display">
+                <span class="total-label">Total Amount</span>
+                <span class="total-amount">₹<span id="grandTotalText">0.00</span></span>
+                <input type="hidden" th:field="*{totalAmount}" id="totalAmount">
+            </div>
+
+            <button class="btn btn-outline-secondary d-lg-none me-2" type="button" onclick="toggleMobilePanel()">
+                <i class="fas fa-list"></i> Details
+            </button>
+
+            <button type="submit" class="btn-save-po">
+                Save Order <i class="fas fa-arrow-right ms-2"></i>
+            </button>
+        </div>
+    </form>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+
+    <script th:inline="javascript">
+        // PO Cart State
+        let poCart = {}; // { pid: qty }
+
+        $(document).ready(function () {
+            // Auto PO Number Logic
+            const poDateInput = $('#poDate');
+            const poNumInput = $('#poNumber');
+
+            // Generate PO ID if new
+            if (!poNumInput.val()) {
+                const today = new Date().toISOString().split('T')[0];
+                if (!poDateInput.val()) poDateInput.val(today);
+                generatePoNumber(today);
+            }
+            poDateInput.on('change', function () { generatePoNumber($(this).val()); });
+
+            function generatePoNumber(dateStr) {
+                if (!dateStr) return;
+                const cleanDate = dateStr.replace(/-/g, '');
+                if (!poNumInput.val() || poNumInput.val().includes('PO-')) {
+                    const randId = Math.floor(100000 + Math.random() * 900000);
+                    // Only overwrite if it looks like an auto-gen one or empty, not if user typed custom? 
+                    // Actually usually pure auto.
+                    if (! /*[[${po.id != null}]]*/ false) { // If not edit mode
+                        poNumInput.val(`PO-${randId}-${cleanDate}`);
+                    }
+                }
+            }
+
+            // Initialize poCart from existing loaded items (Edit Mode)
+            $('.po-item-row').each(function () {
+                let pid = $(this).data('id');
+                let qty = parseFloat($(this).find('.quantity-input').val()) || 0;
+                poCart[pid] = qty;
+            });
+
+            // Render initial button states
+            refreshAllProductCards();
+            updateTotals();
+        });
+
+        function toggleMobilePanel() {
+            var panel = $('#poRightPanel');
+            if (panel.hasClass('d-none')) {
+                // Show modal-like on mobile
+                panel.removeClass('d-none').addClass('d-flex');
+                panel.css({
+                    'position': 'fixed',
+                    'top': '0',
+                    'left': '0',
+                    'width': '100%',
+                    'height': '100%',
+                    'z-index': '2000',
+                    'border-left': 'none'
+                });
+            } else {
+                panel.addClass('d-none').removeClass('d-flex');
+                panel.removeAttr('style');
+            }
+        }
+
+        // --- Core Sync Logic ---
+
+        function updatePoItemFromCard(btn, delta, event) {
+            // This event object might not be passed correctly if called from HTML onclick directly w/o event param
+            // but we can use window.event or just stopProp inside
+            if (window.event) window.event.stopPropagation();
+
+            let container = $(btn).closest('.add-btn-container');
+            let pid = container.data('id');
+            let name = container.data('name');
+            let price = parseFloat(container.data('price'));
+
+            let currentQty = poCart[pid] || 0;
+            let newQty = currentQty + delta;
+
+            if (newQty < 0) newQty = 0;
+
+            syncCart(pid, newQty, name, price);
+        }
+
+        // Fix for onclick call in HTML
+        window.updatePoItemFromCard = updatePoItemFromCard;
+
+        function manualQtyChange(input) {
+            let row = $(input).closest('.po-item-row');
+            let pid = row.data('id');
+            let newQty = parseFloat($(input).val()) || 0;
+
+            let price = parseFloat(row.find('.rate-input').val()) || 0;
+
+            syncCart(pid, newQty, null, price, true); // true = internal update
+        }
+
+        function manualRateChange(input) {
+            let row = $(input).closest('.po-item-row');
+            calcRow(row);
+            updateTotals();
+        }
+
+        function completelyRemoveRow(btn) {
+            let row = $(btn).closest('.po-item-row');
+            let pid = row.data('id');
+            syncCart(pid, 0); // Set 0 to remove
+        }
+
+        function clearAll() {
+            poCart = {};
+            $('#itemsList').empty();
+            refreshAllProductCards();
+            updateTotals();
+        }
+
+        function syncCart(pid, qty, name, price, skipInputUpdate) {
+            poCart[pid] = qty;
+
+            // 1. Update Right Panel
+            updatePanelRow(pid, qty, name, price, skipInputUpdate);
+
+            // 2. Update Card UI
+            updateCardButton(pid, qty);
+
+            // 3. Totals
+            updateTotals();
+        }
+
+        function updatePanelRow(pid, qty, name, price, skipInputUpdate) {
+            let row = $(`#row-${pid}`);
+
+            if (qty <= 0) {
+                if (row.length > 0) row.remove();
+                reindexRows();
+                return;
+            }
+
+            if (row.length === 0) {
+                // Create New Row
+                const index = $('.po-item-row').length;
+                const rowHtml = `
+                    <div class="po-item-row" id="row-${pid}" data-id="${pid}">
+                        <div class="po-item-info">
+                            <input type="hidden" name="items[${index}].product" value="${pid}" class="item-product-id" />
+                            <span class="po-item-name">${name}</span>
+                            <span class="po-item-sub">Total: ₹<span class="item-amount">${(price * qty).toFixed(2)}</span></span>
+                        </div>
+                        <div class="d-flex flex-column gap-1">
+                            <div class="input-group input-group-sm po-item-qty">
+                                <input type="number" name="items[${index}].quantity" value="${qty}" class="form-control px-1 text-center quantity-input" min="1" required onchange="manualQtyChange(this)">
+                            </div>
+                            <div class="input-group input-group-sm po-item-rate">
+                                <input type="number" name="items[${index}].rate" value="${price}" class="form-control px-1 text-center rate-input" step="0.01" required onchange="manualRateChange(this)">
+                            </div>
+                            <input type="hidden" name="items[${index}].amount" value="${(price * qty).toFixed(2)}" class="amount-input">
+                        </div>
+                        <button type="button" class="btn btn-sm text-danger ms-1" onclick="completelyRemoveRow(this)"><i class="fas fa-times"></i></button>
+                    </div>
+                `;
+                $('#itemsList').append(rowHtml);
+
+                // Scroll to bottom of list to show new item
+                $('#itemsList').scrollTop($('#itemsList')[0].scrollHeight);
+            } else {
+                // Update Existing
+                if (!skipInputUpdate) {
+                    row.find('.quantity-input').val(qty);
+                }
+                // Recalc row to update totals based on potentially modified rate
+                calcRow(row);
+            }
+        }
+
+        function calcRow(row) {
+            if (row instanceof HTMLElement) row = $(row); // safety
+
+            let qty = parseFloat(row.find('.quantity-input').val()) || 0;
+            let rate = parseFloat(row.find('.rate-input').val()) || 0;
+            let total = qty * rate;
+
+            row.find('.amount-input').val(total.toFixed(2));
+            row.find('.item-amount').text(total.toFixed(2));
+        }
+
+        function updateCardButton(pid, qty) {
+            let container = $(`.add-btn-container[data-id='${pid}']`);
+            if (container.length === 0) return;
+
+            let btnAdd = container.find('.btn-add');
+            let btnQty = container.find('.btn-qty');
+            let qtyVal = container.find('.qty-val');
+
+            if (qty > 0) {
+                btnAdd.hide();
+                btnQty.css('display', 'flex');
+                qtyVal.text(qty);
+            } else {
+                btnAdd.show();
+                btnQty.hide();
+            }
+        }
+
+        function refreshAllProductCards() {
+            // Sync all cards with cart
+            $('.add-btn-container').each(function () {
+                let pid = $(this).data('id');
+                let qty = poCart[pid] || 0;
+                updateCardButton(pid, qty);
+            });
+        }
+
+        function reindexRows() {
+            $('.po-item-row').each(function (index) {
+                $(this).find('input').each(function () {
+                    let name = $(this).attr('name');
+                    if (name) {
+                        let newName = name.replace(/items\[\d+\]/, `items[${index}]`);
+                        $(this).attr('name', newName);
+                    }
+                });
+            });
+        }
+
+        function updateTotals() {
+            let total = 0;
+            let count = 0;
+            $('.amount-input').each(function () {
+                total += parseFloat($(this).val()) || 0;
+                count++;
+            });
+            $('#grandTotalText').text(total.toFixed(2));
+            $('#totalAmount').val(total.toFixed(2));
+            $('#itemCount').text(count);
+        }
+
+        // --- Filter Logic ---
+        function filterCategory(cat, element) {
+            $('.category-item').removeClass('active');
+            $(element).addClass('active');
+
+            if (cat === 'all') {
+                $('.product-item').show();
+            } else {
+                $('.product-item').each(function () {
+                    if ($(this).data('category') === cat) {
+                        $(this).show();
+                    } else {
+                        $(this).hide();
+                    }
+                });
+            }
+        }
+
+        function filterProducts() {
+            var input = document.getElementById("pSearch");
+            var filter = input.value.toLowerCase();
+            var nodes = document.getElementsByClassName('product-item');
+            var hasVisible = false;
+
+            for (i = 0; i < nodes.length; i++) {
+                if (nodes[i].innerText.toLowerCase().includes(filter) || $(nodes[i]).data('category').toLowerCase().includes(filter)) {
+                    nodes[i].style.display = "block";
+                    hasVisible = true;
+                } else {
+                    nodes[i].style.display = "none";
+                }
+            }
+            $('#noResults').toggle(!hasVisible);
+        }
+
+    </script>
+</body>
+
+</html>

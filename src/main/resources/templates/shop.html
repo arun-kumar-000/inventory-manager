@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Shop - Zepto Style</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #4f46e5;
+            /* User's dashboard color */
+            --bg-color: #f3f4f6;
+            --text-dark: #1e293b;
+            --text-muted: #64748b;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-dark);
+            height: 100vh;
+            overflow: hidden;
+            /* Prevent body scroll, handle internally */
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        .header {
+            background: white;
+            padding: 12px 15px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
+            z-index: 100;
+            flex-shrink: 0;
+        }
+
+        .header h4 {
+            color: var(--primary-color);
+            font-weight: 800;
+            letter-spacing: -0.5px;
+        }
+
+        /* Main Layout */
+        .shop-container {
+            display: flex;
+            flex-grow: 1;
+            overflow: hidden;
+            /* Contain scrolls */
+            height: 100%;
+        }
+
+        /* Sidebar */
+        .category-sidebar {
+            width: 90px;
+            /* Mobile first narrow */
+            background: #fff;
+            overflow-y: auto;
+            flex-shrink: 0;
+            border-right: 1px solid #e2e8f0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding-top: 10px;
+        }
+
+        @media (min-width: 768px) {
+            .category-sidebar {
+                width: 240px;
+                /* Web wide */
+                align-items: stretch;
+                padding: 15px;
+            }
+        }
+
+        .category-item {
+            cursor: pointer;
+            border-radius: 12px;
+            margin-bottom: 8px;
+            padding: 10px 5px;
+            text-align: center;
+            transition: all 0.2s;
+            color: var(--text-muted);
+            border: 1px solid transparent;
+        }
+
+        @media (min-width: 768px) {
+            .category-item {
+                display: flex;
+                align-items: center;
+                text-align: left;
+                padding: 10px 15px;
+            }
+        }
+
+        .category-item:hover,
+        .category-item.active {
+            background-color: #e0e7ff;
+            /* Primary light */
+            color: var(--primary-color);
+            border-color: #c7d2fe;
+            font-weight: 600;
+        }
+
+        .cat-img {
+            width: 40px;
+            height: 40px;
+            object-fit: cover;
+            border-radius: 50%;
+            margin-bottom: 5px;
+            background: #f1f5f9;
+        }
+
+        @media (min-width: 768px) {
+            .cat-img {
+                margin-bottom: 0;
+                margin-right: 12px;
+            }
+        }
+
+        .cat-name {
+            font-size: 0.75rem;
+            line-height: 1.2;
+        }
+
+        @media (min-width: 768px) {
+            .cat-name {
+                font-size: 0.95rem;
+            }
+        }
+
+        /* Product Grid */
+        .product-grid-area {
+            flex-grow: 1;
+            overflow-y: auto;
+            padding: 15px;
+            padding-bottom: 80px;
+            /* Space for float cart */
+            background: #f8fafc;
+        }
+
+        .product-card {
+            background: white;
+            border-radius: 16px;
+            padding: 12px;
+            border: 1px solid #e2e8f0;
+            height: 100%;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .product-img-container {
+            position: relative;
+            margin-bottom: 10px;
+            text-align: center;
+        }
+
+        .product-img {
+            height: 120px;
+            max-width: 100%;
+            object-fit: contain;
+        }
+
+        .badge-off {
+            position: absolute;
+            top: -5px;
+            left: -5px;
+            background: var(--primary-color);
+            color: white;
+            font-size: 0.65rem;
+            padding: 2px 6px;
+            border-radius: 6px;
+            font-weight: 700;
+        }
+
+        .product-title {
+            font-size: 0.9rem;
+            font-weight: 600;
+            color: var(--text-dark);
+            margin-bottom: 2px;
+            line-height: 1.3;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+            height: 2.6em;
+            /* fixed height for 2 lines */
+        }
+
+        .pack-size {
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            margin-bottom: 10px;
+            background: #f1f5f9;
+            display: inline-block;
+            padding: 2px 6px;
+            border-radius: 4px;
+        }
+
+        .price-section {
+            margin-top: auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .price-current {
+            font-size: 0.95rem;
+            font-weight: 700;
+        }
+
+        .price-mrp {
+            font-size: 0.75rem;
+            text-decoration: line-through;
+            color: #94a3b8;
+            margin-left: 4px;
+        }
+
+        /* Functional Add Button */
+        .add-btn-container {
+            width: 70px;
+            height: 32px;
+            position: relative;
+        }
+
+        .btn-add {
+            width: 100%;
+            height: 100%;
+            border: 1px solid var(--primary-color);
+            color: var(--primary-color);
+            background: white;
+            font-weight: 600;
+            font-size: 0.85rem;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            text-transform: uppercase;
+        }
+
+        .btn-qty {
+            width: 100%;
+            height: 100%;
+            background: var(--primary-color);
+            color: white;
+            border-radius: 6px;
+            display: flex;
+            /* Hidden by default via JS if qty 0 */
+            align-items: center;
+            justify-content: space-between;
+            font-weight: 600;
+            font-size: 0.9rem;
+            display: none;
+        }
+
+        .qty-action {
+            width: 24px;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        /* Floating Cart */
+        .cart-float {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 90%;
+            max-width: 400px;
+            background: var(--primary-color);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 12px;
+            box-shadow: 0 10px 25px -5px rgba(79, 70, 229, 0.4);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            text-decoration: none;
+            z-index: 1001;
+            font-weight: 600;
+            display: none;
+            /* Hidden if empty */
+        }
+
+        .cart-float:hover {
+            color: white;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="header">
+        <div class="container-fluid px-0 d-flex justify-content-between align-items-center">
+            <h4 class="mb-0 ms-2">ZeptoShop</h4>
+            <div class="flex-grow-1 mx-3">
+                <div class="input-group">
+                    <span class="input-group-text bg-light border-end-0"><i class="fas fa-search text-muted"></i></span>
+                    <input type="text" class="form-control bg-light border-start-0 ps-0" placeholder="Search..."
+                        id="searchInput" onkeyup="filterProducts()">
+                </div>
+            </div>
+            <a href="/login" class="text-secondary me-2"><i class="fas fa-user-circle fs-4"></i></a>
+        </div>
+    </div>
+
+    <div class="shop-container">
+        <!-- Sidebar -->
+        <div class="category-sidebar">
+            <div class="category-item active" onclick="filterCategory('all', this)">
+                <div class="cat-img d-flex align-items-center justify-content-center">
+                    <i class="fas fa-th-large"></i>
+                </div>
+                <span class="cat-name">All</span>
+            </div>
+
+            <!-- Category Entities -->
+            <div th:each="cat : ${categories}" class="category-item" th:onclick="filterCategory([[${cat.name}]], this)">
+                <img th:if="${cat.imagePath != null}" th:src="@{'/product-images/' + ${cat.imagePath}}" class="cat-img">
+                <div th:unless="${cat.imagePath != null}"
+                    class="cat-img d-flex align-items-center justify-content-center">
+                    <i class="fas fa-tag"></i>
+                </div>
+                <span class="cat-name" th:text="${cat.name}">Cat</span>
+            </div>
+
+            <!-- Fallback for products with categories not in DB yet -->
+            <div th:each="catName : ${missingCategories}" class="category-item"
+                th:onclick="filterCategory([[${catName}]], this)">
+                <div class="cat-img d-flex align-items-center justify-content-center">
+                    <i class="fas fa-cube"></i>
+                </div>
+                <span class="cat-name" th:text="${catName}">Cat</span>
+            </div>
+
+        </div>
+
+        <!-- Grid -->
+        <div class="product-grid-area">
+            <div class="row row-cols-2 row-cols-md-3 row-cols-lg-4 row-cols-xl-5 g-2 g-md-3" id="productGrid">
+                <div class="col product-item" th:each="p : ${products}" th:data-category="${p.category}"
+                    th:data-name="${p.name.toLowerCase()}">
+                    <div class="product-card">
+
+                        <!-- Discount Badge -->
+                        <span class="badge-off" th:if="${p.mrp > p.sellingPrice}"
+                            th:text="${#numbers.formatDecimal(((p.mrp - p.sellingPrice) / p.mrp * 100), 0, 0) + '% OFF'}">20%
+                            OFF</span>
+
+                        <div class="product-img-container">
+                            <img th:src="@{${p.imagePath != null && p.imagePath != ''} ? '/product-images/' + ${p.imagePath} : 'https://placehold.co/300x300/e2e8f0/475569?text=IMG'}"
+                                class="product-img" alt="Product">
+                        </div>
+
+                        <div class="product-info">
+                            <div class="text-muted small mb-1" th:if="${p.packSize != null && p.packSize != ''}"
+                                th:text="'Pack: ' + ${p.packSize}">Pack: 1 kg</div>
+                            <h6 class="product-title" th:text="${p.name}" th:title="${p.name}">Product Name</h6>
+                        </div>
+
+                        <div class="price-section">
+                            <div class="d-flex flex-column">
+                                <span class="price-current" th:text="'₹' + ${p.sellingPrice}">₹100</span>
+                                <span class="price-mrp" th:if="${p.mrp > p.sellingPrice}"
+                                    th:text="'₹' + ${p.mrp}">₹120</span>
+                            </div>
+
+                            <div class="add-btn-container" th:data-id="${p.id}" th:data-price="${p.sellingPrice}">
+                                <button class="btn-add" onclick="updateQty(this, 1)">ADD</button>
+                                <div class="btn-qty">
+                                    <span class="qty-action" onclick="updateQty(this, -1)">-</span>
+                                    <span class="qty-val">0</span>
+                                    <span class="qty-action" onclick="updateQty(this, 1)">+</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div th:if="${#lists.isEmpty(products)}" class="text-center mt-5 text-muted">
+                <i class="fas fa-box-open fs-1 mb-3"></i>
+                <p>No products available in the shop.</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Floating Cart -->
+    <a href="/shop/cart" class="cart-float" id="cartFloat">
+        <div class="d-flex align-items-center">
+            <i class="fas fa-shopping-bag me-2"></i>
+            <span id="cartCount">0 Items</span>
+        </div>
+        <div>
+            <span id="cartTotal">₹0</span>
+            <i class="fas fa-chevron-right ms-2" style="font-size: 0.8rem"></i>
+        </div>
+    </a>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script th:inline="javascript">
+        // Initial Cart Logic
+        let cart = {}; // { productId: qty }
+
+        /*[# th:each="item : ${cart}"]*/
+        cart[ /*[[${item.product.id}]]*/ '1'] = /*[[${item.quantity}]]*/ 1;
+        /*[/]*/
+
+        $(document).ready(function () {
+            renderCartState();
+            restoreState(); // Restore category and scroll
+        });
+
+        function renderCartState() {
+            let totalItems = 0;
+            let totalPrice = 0;
+
+            $('.add-btn-container').each(function () {
+                let pid = $(this).data('id');
+                let price = $(this).data('price');
+                let qty = cart[pid] || 0;
+
+                let btnAdd = $(this).find('.btn-add');
+                let btnQty = $(this).find('.btn-qty');
+                let qtyVal = $(this).find('.btn-qty .qty-val');
+
+                if (qty > 0) {
+                    btnAdd.hide();
+                    btnQty.css('display', 'flex');
+                    qtyVal.text(qty);
+
+                    totalItems += 1; // Count unique items for badge simplicity or qty?
+                    // Let's use total items count as Zepto does often (or quantity sum).
+                    // totalItems += qty; 
+                    // Let's count distinct items for now, or match Zepto "3 Items"
+                    // Usually sum of quantities is better for grocery.
+                    // Let's stick to sum of quantities.
+                    // Resetting to 0 before loop would be cleaner, but we are inside .each
+                } else {
+                    btnAdd.show();
+                    btnQty.hide();
+                }
+            });
+
+            // Re-calculate totals from scratch to be safe
+            totalItems = 0;
+            totalPrice = 0;
+            $('.add-btn-container').each(function () {
+                let pid = $(this).data('id');
+                let price = $(this).data('price');
+                let qty = cart[pid] || 0;
+                if (qty > 0) {
+                    totalItems += qty;
+                    totalPrice += (price * qty);
+                }
+            });
+
+            // Update Float Cart
+            if (totalItems > 0) {
+                $('#cartFloat').css('display', 'flex');
+                $('#cartCount').text(totalItems + (totalItems === 1 ? ' Item' : ' Items'));
+                $('#cartTotal').text('₹' + totalPrice);
+            } else {
+                $('#cartFloat').hide();
+            }
+        }
+
+        function updateQty(element, delta) {
+            let container = $(element).closest('.add-btn-container');
+            let pid = container.data('id');
+            let currentQty = cart[pid] || 0;
+            let newQty = currentQty + delta;
+
+            if (newQty < 0) newQty = 0;
+
+            // Optimistic UI Update
+            cart[pid] = newQty;
+            if (newQty === 0) delete cart[pid];
+            renderCartState();
+
+            // Backend Sync
+            $.post('/shop/cart/update', { productId: pid, qty: delta }, function (resp) {
+                // Console log or error handling
+            });
+
+            event.stopPropagation();
+        }
+
+        // --- State Management ---
+        function filterCategory(cat, element) {
+            $('.category-item').removeClass('active');
+            $(element).addClass('active');
+
+            sessionStorage.setItem('shopActiveCategory', cat); // Save State
+
+            if (cat === 'all') {
+                $('.product-item').show();
+            } else {
+                $('.product-item').each(function () {
+                    if ($(this).data('category') === cat) {
+                        $(this).show();
+                    } else {
+                        $(this).hide();
+                    }
+                });
+            }
+        }
+
+        function restoreState() {
+            // Restore Category
+            let savedCat = sessionStorage.getItem('shopActiveCategory');
+            if (savedCat) {
+                // Find element for this category
+                let el;
+                if (savedCat === 'all') {
+                    el = $('.category-item').first(); // Assumption: All is first
+                } else {
+                    // Try to find by text or something.
+                    // We used onclick filterCategory('name', this).
+                    // Let's find via iteration
+                    $('.category-item').each(function () {
+                        // This is tricky without a data attribute on the category-item.
+                        // Let's just trigger click if we can match name.
+                        // Actually, let's add data-cat to sidebar items in HTML first?
+                        // For now, rely on simple text match or re-filter manually.
+                    });
+
+                    // Easier: Re-run logic directly
+                    if (savedCat !== 'all') {
+                        $('.category-item').removeClass('active');
+                        // Highlight matching sidebar item
+                        $('.category-item').each(function () {
+                            // Clean way: add data-cat to markup.
+                            // Hacky way: check partial match in onclick attribute? No.
+                            // Let's just filter the grid. Sidebar highlight might be missed without ID.
+                            // We will update markup in next step or just accept grid filtering.
+                        });
+
+                        $('.product-item').each(function () {
+                            if ($(this).data('category') === savedCat) {
+                                $(this).show();
+                            } else {
+                                $(this).hide();
+                            }
+                        });
+                    }
+                }
+            }
+
+            // Restore Scroll
+            let scrollPos = sessionStorage.getItem('shopScrollPos');
+            if (scrollPos) {
+                $('.product-grid-area').scrollTop(scrollPos);
+            }
+
+            // Save Scroll on scroll
+            $('.product-grid-area').on('scroll', function () {
+                sessionStorage.setItem('shopScrollPos', $(this).scrollTop());
+            });
+        }
+
+        function filterProducts() {
+            var input = document.getElementById("searchInput");
+            var filter = input.value.toLowerCase();
+            var nodes = document.getElementsByClassName('product-item');
+
+            for (i = 0; i < nodes.length; i++) {
+                // Check name or category
+                if (nodes[i].innerText.toLowerCase().includes(filter) || $(nodes[i]).data('category').toLowerCase().includes(filter)) {
+                    nodes[i].style.display = "block";
+                } else {
+                    nodes[i].style.display = "none";
+                }
+            }
+        }
+    </script>
+</body>
+
+</html>

@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Returns History</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <!-- Custom Dashboard CSS -->
+    <!-- <link rel="stylesheet" th:href="@{/css/dashboard.css}"> -->
+    <th:block th:replace="~{fragments/css :: style}"></th:block>
+    <style>
+        .sort-icon {
+            font-size: 0.8em;
+            margin-left: 5px;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="overlay"></div>
+
+    <!-- Sidebar -->
+    <nav th:replace="~{fragments/sidebar :: #sidebar(activePage='returns')}"></nav>
+
+    <!-- Page Content -->
+    <div id="content">
+
+        <!-- Topbar -->
+        <nav th:replace="~{fragments/topbar :: nav(pageTitle='Returns History')}"></nav>
+
+        <div class="container-fluid p-4">
+
+            <div class="card-box">
+                <div class="d-flex justify-content-between align-items-center mb-4">
+                    <h4 class="text-primary mb-0">Returns History</h4>
+                </div>
+
+                <form action="/returns/list" method="get" class="row g-2 align-items-end mb-4">
+                    <div class="col-md-3">
+                        <label class="form-label small text-muted">Search</label>
+                        <input type="text" name="keyword" class="form-control"
+                            placeholder="Return No, Customer, Amount..." th:value="${keyword}">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small text-muted">From Date</label>
+                        <input type="date" name="fromDate" class="form-control" th:value="${fromDate}">
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label small text-muted">To Date</label>
+                        <input type="date" name="toDate" class="form-control" th:value="${toDate}">
+                    </div>
+                    <div class="col-md-2">
+                        <div>
+                            <a href="/returns/new" class="btn btn-warning w-100"><i class="fas fa-undo"></i> New
+                                Return</a>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <button type="submit" class="btn btn-primary w-100"><i class="fas fa-search"></i>
+                            Search</button>
+                    </div>
+                </form>
+
+                <div class="table-responsive">
+                    <table class="table table-striped table-hover table-bordered align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th>
+                                    <a th:href="@{/returns/list(pageNo=${currentPage}, sortField='id', sortDir=${reverseSortDir}, keyword=${keyword})}"
+                                        class="text-decoration-none text-dark">
+                                        ID <i class="fas fa-sort sort-icon"></i>
+                                    </a>
+                                </th>
+                                <th>
+                                    <a th:href="@{/returns/list(pageNo=${currentPage}, sortField='returnNumber', sortDir=${reverseSortDir}, keyword=${keyword})}"
+                                        class="text-decoration-none text-dark">
+                                        Return No <i class="fas fa-sort sort-icon"></i>
+                                    </a>
+                                </th>
+                                <th>
+                                    <a th:href="@{/returns/list(pageNo=${currentPage}, sortField='returnDate', sortDir=${reverseSortDir}, keyword=${keyword})}"
+                                        class="text-decoration-none text-dark">
+                                        Date <i class="fas fa-sort sort-icon"></i>
+                                    </a>
+                                </th>
+                                <th>Original Bill</th>
+                                <th>Customer Name</th>
+                                <th>Total Amount</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="ret : ${listReturns}">
+                                <td th:text="${ret.id}">1</td>
+                                <td>
+                                    <span class="badge bg-light text-dark border"
+                                        th:text="${ret.returnNumber}">RET-001</span>
+                                </td>
+                                <td th:text="${ret.returnDate}">2022-01-01</td>
+                                <td>
+                                    <a th:if="${ret.sale}" th:href="@{/sales/print/{id}(id=${ret.sale.id})}"
+                                        target="_blank" class="text-primary text-decoration-none">
+                                        <i class="fas fa-file-invoice"></i> <span
+                                            th:text="${ret.sale.saleNumber}">SALE-101</span>
+                                    </a>
+                                    <span th:unless="${ret.sale}" class="text-muted">-</span>
+                                </td>
+                                <td>
+                                    <span th:if="${ret.customer}" th:text="${ret.customer.name}">John Doe</span>
+                                    <span th:unless="${ret.customer}" class="text-muted">Walk-in</span>
+                                </td>
+                                <td th:text="${ret.totalAmount}">100.00</td>
+                                <td>
+                                    <a th:href="@{'/returns/print/' + ${ret.id}}" target="_blank"
+                                        class="btn btn-sm btn-secondary" title="Print Receipt">
+                                        <i class="fas fa-print"></i>
+                                    </a>
+                                </td>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(listReturns)}">
+                                <td colspan="7" class="text-center text-muted py-4">No returns found.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination Controls -->
+                <div th:if="${totalPages > 0}" class="d-flex justify-content-between align-items-center mt-3">
+                    <div class="text-muted small">
+                        Total Items: [[${totalItems}]]
+                    </div>
+                    <nav>
+                        <ul class="pagination mb-0">
+                            <li class="page-item" th:classappend="${currentPage == 1} ? 'disabled'">
+                                <a class="page-link"
+                                    th:href="@{/returns/list(pageNo=${currentPage - 1}, sortField=${sortField}, sortDir=${sortDir}, keyword=${keyword})}">Previous</a>
+                            </li>
+
+                            <li class="page-item" th:each="i : ${#numbers.sequence(1, totalPages)}"
+                                th:classappend="${currentPage == i} ? 'active'">
+                                <a class="page-link"
+                                    th:href="@{/returns/list(pageNo=${i}, sortField=${sortField}, sortDir=${sortDir}, keyword=${keyword})}">[[${i}]]</a>
+                            </li>
+
+                            <li class="page-item" th:classappend="${currentPage == totalPages} ? 'disabled'">
+                                <a class="page-link"
+                                    th:href="@{/returns/list(pageNo=${currentPage + 1}, sortField=${sortField}, sortDir=${sortDir}, keyword=${keyword})}">Next</a>
+                            </li>
+                        </ul>
+                    </nav>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        $(document).ready(function () {
+            // Sidebar Toggle
+            $('#sidebarCollapse, .overlay, #dismiss').on('click', function () {
+                $('#sidebar').toggleClass('active');
+                $('.overlay').toggleClass('active');
+            });
+        });
+    </script>
+</body>
+
+</html>

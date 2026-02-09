@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Your Cart</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary-color: #4f46e5;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: #f8f9fa;
+        }
+
+        .cart-item-img {
+            width: 60px;
+            height: 60px;
+            object-fit: cover;
+            border-radius: 8px;
+            border: 1px solid #dee2e6;
+        }
+
+        .qty-control {
+            display: flex;
+            align-items: center;
+            background: #fff;
+            border: 1px solid var(--primary-color);
+            border-radius: 6px;
+            width: 90px;
+            height: 30px;
+            color: var(--primary-color);
+            font-weight: 600;
+        }
+
+        .qty-btn {
+            width: 30px;
+            height: 100%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            background: rgba(79, 70, 229, 0.1);
+        }
+
+        .qty-btn:hover {
+            background: rgba(79, 70, 229, 0.2);
+        }
+
+        .qty-val {
+            flex-grow: 1;
+            text-align: center;
+        }
+    </style>
+</head>
+
+<body class="p-3 p-md-4">
+    <div class="container" style="max-width: 800px;">
+        <div class="d-flex align-items-center mb-4">
+            <a href="/shop" class="text-decoration-none me-3 text-secondary"><i class="fas fa-arrow-left"></i> Back</a>
+            <h4 class="mb-0 text-primary fw-bold">My Cart</h4>
+        </div>
+
+        <div th:if="${error}" class="alert alert-danger alert-dismissible fade show" role="alert">
+            <span th:text="${error}">Error Message</span>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+        </div>
+
+        <div class="card shadow-sm mb-4 border-0 rounded-4">
+            <div class="card-body p-0">
+                <div class="table-responsive">
+                    <table class="table align-middle mb-0">
+                        <thead class="bg-light">
+                            <tr>
+                                <th class="ps-4">Product</th>
+                                <th>Price</th>
+                                <th>Quantity</th>
+                                <th class="text-end pe-4">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr th:each="item : ${cart}">
+                                <td class="ps-4">
+                                    <div class="d-flex align-items-center">
+                                        <img th:src="@{${item.product.imagePath != null && item.product.imagePath != ''} ? '/product-images/' + ${item.product.imagePath} : 'https://placehold.co/60x60/e2e8f0/475569?text=IMG'}"
+                                            class="cart-item-img me-3">
+                                        <div>
+                                            <div class="fw-bold" th:text="${item.product.name}">Product</div>
+                                            <small class="text-muted" th:text="${item.product.packSize}">1 kg</small>
+                                        </div>
+                                    </div>
+                                </td>
+                                <td th:text="${item.price}">100.0</td>
+                                <td>
+                                    <div class="qty-control">
+                                        <div class="qty-btn" th:onclick="'updateCart(' + ${item.product.id} + ', -1)'">-
+                                        </div>
+                                        <div class="qty-val" th:text="${item.quantity}">1</div>
+                                        <div class="qty-btn" th:onclick="'updateCart(' + ${item.product.id} + ', 1)'">+
+                                        </div>
+                                    </div>
+                                </td>
+                                <th class="text-end pe-4" th:text="${item.price * item.quantity}">100.0</th>
+                            </tr>
+                            <tr th:if="${#lists.isEmpty(cart)}">
+                                <td colspan="4" class="text-center py-5 text-muted">
+                                    <i class="fas fa-shopping-basket fs-1 mb-3"></i><br>
+                                    Your cart is empty
+                                </td>
+                            </tr>
+                        </tbody>
+                        <tfoot th:unless="${#lists.isEmpty(cart)}" class="bg-light">
+                            <tr>
+                                <td colspan="3" class="text-end fw-bold pt-3">Grand Total:</td>
+                                <td class="text-end fw-bold fs-5 pt-3 pe-4" th:text="${total}">0.0</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div th:unless="${#lists.isEmpty(cart)}" class="card shadow-sm border-0 rounded-4">
+            <div class="card-header bg-white py-3">
+                <h5 class="mb-0 fw-bold">Checkout Details</h5>
+            </div>
+            <div class="card-body">
+                <form action="/shop/checkout" method="post">
+                    <div class="mb-3">
+                        <label class="form-label">Full Name</label>
+                        <input type="text" name="name" class="form-control" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Mobile Number</label>
+                        <input type="tel" name="mobile" class="form-control" placeholder="10-digit Mobile Number"
+                            pattern="[0-9]{10}" maxlength="10" required
+                            title="Please enter a valid 10-digit mobile number">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Delivery Address</label>
+                        <textarea name="address" class="form-control" rows="2" required></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary w-100 py-3 fw-bold rounded-3"
+                        style="background: var(--primary-color);">Place Order</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <form id="updateForm" method="post" action="/shop/cart/update" style="display:none;">
+        <input type="hidden" name="productId" id="updatePid">
+        <input type="hidden" name="qty" value="1"> <!-- Always +1 for this endpoint logic if we reuse updateCartQty -->
+    </form>
+
+    <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+    <script>
+        function updateCart(pid, delta) {
+            // For cart page, generic reload is safer to reflect totals
+            // Using the endpoint we made: /shop/cart/update accepts delta
+            $.post('/shop/cart/update', { productId: pid, qty: delta }, function (resp) {
+                location.reload();
+            });
+        }
+    </script>
+</body>
+
+</html>
